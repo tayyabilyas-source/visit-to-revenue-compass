@@ -1,0 +1,596 @@
+import { LeadProfileFields } from "./lead-profile-fields";
+import { useState } from "react";
+import { MapPin, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
+import type { Lead, Visit, ProductAmount, FormValues } from "../../domain/model";
+import {
+  active,
+  reps,
+  me,
+  person,
+  management,
+  isAdmin,
+  closed,
+  TODAY,
+  NOW,
+  day,
+  windowOpen,
+  visitCustomers,
+  canRead,
+  similar,
+  amount,
+  fmt,
+  who,
+} from "../../domain/rules";
+import { useStrike } from "./context";
+import { Field, Modal, Notice, DataTable, InfoGrid } from "./ui";
+export const choices = (a: { id: string; name: string }[]): [string, string][] =>
+  a.map((p) => [p.id, p.name + " · " + p.id]);
+export function VisitForm({
+  visitId,
+  outcome = false,
+  leadId,
+  prefillDate,
+  onClose,
+}: {
+  visitId?: number | undefined;
+  outcome?: boolean;
+  leadId?: string | undefined;
+  prefillDate?: string | undefined;
+  onClose: () => void;
+}) {
+  const { db, repo, role, setFilters } = useStrike(),
+    v = db.visits.find((v) => v.id === visitId),
+    l = db.leads.find((l) => l.id === leadId),
+    linked = l && db.customers.find((c) => c.master && c.id === l.customer);
+  const defaultOwner =
+    v?.owner ||
+    linked?.owner ||
+    l?.owner ||
+    (reps(db, role).some((p) => p.id === me(db, role).id)
+      ? me(db, role).id
+      : reps(db, role)[0]?.id || "");
+  const [owner, setOwner] = useState(defaultOwner),
+    [type, setType] = useState(v?.type || (l && !linked ? "New" : "Existing")),
+    [cid, setCid] = useState(v?.customer || linked?.id || l?.id || ""),
+    [status, setStatus] = useState(
+      v?.status === "Not Completed" ? "Could Not Complete" : "Completed",
+    ),
+    [captured, setCaptured] = useState(false);
+  const fixed = outcome && v,
+    unplanned = outcome && (!v || v.unplanned),
+    edit = v && v.status !== "Cancelled",
+    title = outcome
+      ? unplanned
+        ? "Record Unplanned Visit"
+        : "Update Visit Status"
+      : edit
+        ? "Edit Visit Plan"
+        : v
+          ? "Schedule Cancelled Visit Again"
+          : "Add Visit Plan";
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      submit={outcome ? "Save Visit Outcome" : edit ? "Save Visit Plan" : "Submit Visit Plan"}
+      onSubmit={(x) => {
+        const values: FormValues = { ...x, owner, customer: cid, type };
+        const msg = repo.saveVisit(role, values, visitId, outcome);
+        if (!outcome) setFilters({ from: values["date"]!, to: values["date"]!, person: owner });
+        toast.success(msg);
+        onClose();
+      }}
+    >
+      <Field
+        name="owner"
+        label="Select Person"
+        value={owner}
+        options={choices(reps(db, role))}
+        disabled={outcome || !!edit}
+        onChange={(s) => {
+          setOwner(s);
+          setCid("");
+        }}
+      />
+      {fixed ? (
+        <div className="wide">
+          <Notice>
+            {db.customers.find((c) => c.id === cid)?.name || l?.name} · {v.purpose} · {v.mode}
+          </Notice>
+        </div>
+      ) : (
+        <>
+          <Field
+            name="type"
+            label="Customer Type"
+            value={type}
+            options={Object.keys(db.types)}
+            onChange={(s) => {
+              setType(s);
+              setCid("");
+            }}
+          />
+          <Field name="purpose" label="Purpose" value={v?.purpose} options={db.types[type] || []} />
+          <Field
+            name="customer"
+            label="Customer"
+            value={cid}
+            onChange={setCid}
+            options={[
+              ["", type === "New" ? "Select from Lead Pipeline" : "Select from Customer List"],
+              ...visitCustomers(db, role, owner, type).map(
+                (c) =>
+                  [c.id, c.name + " / " + ("account" in c ? c.account : "Lead")] as [
+                    string,
+                    string,
+                  ],
+              ),
+            ]}
+          />
+          <Field
+            name="mode"
+            label="Contact Mode"
+            value={v?.mode || "Physical"}
+            options={db.modes}
+          />
+        </>
+      )}
+      <Field
+        name="date"
+        label={outcome ? "Actual Date" : "Visit Date"}
+        value={v?.date || (outcome ? TODAY : prefillDate || day(windowOpen(db, day(1)) ? 1 : 2))}
+        type="date"
+        readOnly={!!edit || outcome}
+        required
+      />
+      <Field
+        name="time"
+        label={outcome ? "Actual Time" : "Planned Time"}
+        value={outcome ? v?.actual || NOW : v?.time || "09:00"}
+        type="time"
+        required
+      />
+      {outcome && (
+        <>
+          <Field
+            name="status"
+            label="Visit Status"
+            value={status}
+            onChange={setStatus}
+            options={unplanned ? ["Completed"] : ["Completed", "Could Not Complete"]}
+          />
+          {status === "Could Not Complete" && (
+            <Field
+              name="reason"
+              label="Reason"
+              value={v?.reason}
+              options={[["", "Select one reason"], ...db.reasons]}
+            />
+          )}
+        </>
+      )}
+      <Field
+        name="remarks"
+        label="Remarks"
+        value={outcome ? v?.outRemarks : v?.remarks || l?.action}
+        type="textarea"
+        wide
+      />
+      <div className="wide">
+        {outcome ? (
+          <>
+            <button type="button" disabled={captured} onClick={() => setCaptured(true)}>
+              <MapPin size={16} />
+              {captured ? "Sample location captured" : "Capture Current Location (Optional)"}
+            </button>
+            <Notice>
+              Only the owner can update attendance on the visit date before midnight PKT. Admin can
+              correct past dates.
+            </Notice>
+          </>
+        ) : (
+          <Notice>
+            Saving submits the plan. Changes close at {db.cfg.cutoff} PKT on the previous day.
+          </Notice>
+        )}
+      </div>
+    </Modal>
+  );
+}
+export function LeadForm({
+  leadId,
+  mode = "",
+  priorId,
+  onClose,
+  onSaved,
+}: {
+  leadId?: string | undefined;
+  mode?: string;
+  priorId?: string | undefined;
+  onClose: () => void;
+  onSaved?: (id: string) => void;
+}) {
+  const { db, repo, role } = useStrike(),
+    old = db.leads.find((l) => l.id === leadId),
+    prior = db.leads.find((l) => l.id === priorId);
+  const [stage, setStage] = useState(mode === "won" ? "Won" : old?.stage || "New"),
+    [name, setName] = useState(old?.name || prior?.name || ""),
+    [owner, setOwner] = useState(
+      old
+        ? old.owner
+        : management(role)
+          ? prior?.owner && person(db, prior.owner)?.active === "Yes"
+            ? prior.owner
+            : ""
+          : me(db, role).id,
+    );
+  const items = db.products.filter(
+      (p) =>
+        !db.disabledOptions.includes("product|" + p) || old?.amounts.some((a) => a.product === p),
+    ),
+    [amounts, setAmounts] = useState<ProductAmount[]>(
+      items.map(
+        (product) =>
+          old?.amounts.find((a) => a.product === product) || {
+            product,
+            total: "",
+            expected: "",
+            relevant: false,
+          },
+      ),
+    );
+  const update = (i: number, key: keyof ProductAmount, value: string | boolean) =>
+    setAmounts((a) =>
+      a.map((r, j) =>
+        i === j
+          ? { ...r, [key]: value, ...(key === "relevant" && !value ? { expected: "" } : {}) }
+          : r,
+      ),
+    );
+  const matches = db.leads.filter(
+    (l) => l !== old && l !== prior && canRead(db, role, l) && name && similar(l.name, name),
+  );
+  const availableStages =
+    old && closed(old) && !management(role)
+      ? [old.stage]
+      : db.stages.filter((s) => !db.disabledOptions.includes("stage|" + s) || s === old?.stage);
+  return (
+    <Modal
+      large
+      title={
+        mode === "won"
+          ? "Mark Won"
+          : mode === "stage"
+            ? "Update Lead Stage"
+            : old
+              ? "Edit Sales Lead"
+              : "Add Sales Lead"
+      }
+      onClose={onClose}
+      submit={mode === "won" ? "Mark Won" : "Save Lead"}
+      onSubmit={(x) => {
+        const id = repo.saveLead(
+          role,
+          { ...x, owner, stage, name },
+          amounts.filter((a) => a.total !== "" || a.relevant),
+          leadId,
+          priorId,
+        );
+        toast.success(old ? "Lead Updated · " + stage : "Lead Created");
+        onSaved?.(id);
+        onClose();
+      }}
+    >
+      {prior && (
+        <div className="wide">
+          <Notice>
+            New ID Will Be Generated · Previous Lead Reference {prior.id} · Archived Record
+            Unchanged
+          </Notice>
+        </div>
+      )}
+      <LeadProfileFields
+        old={old}
+        prior={prior}
+        name={name}
+        setName={setName}
+        owner={owner}
+        setOwner={setOwner}
+        amounts={amounts}
+        setAmounts={setAmounts}
+      />
+      <Field
+        name="source"
+        label="Sales Lead Source"
+        value={old?.source || "Prospecting"}
+        options={db.sources.filter(
+          (s) => !db.disabledOptions.includes("source|" + s) || s === old?.source,
+        )}
+      />
+      <Field
+        name="stage"
+        label={mode === "stage" ? "Stage" : "Lead Status"}
+        value={stage}
+        onChange={setStage}
+        options={availableStages}
+      />
+      <Field name="close" label="Target Closing Date" type="date" value={old?.close} />
+      <Field name="follow" label="Next Follow-Up Date" type="date" value={old?.follow} />
+      <Field name="action" label="Next Action" value={old?.action} />
+      {stage === "Won" && (
+        <>
+          <Field
+            name="won"
+            label="Actual Won Date (Admin May Backdate)"
+            value={old?.won || TODAY}
+            type="date"
+            readOnly={!isAdmin(role) || !!old?.won}
+          />
+          <Field
+            name="numbers"
+            label="Account Numbers For Winning (One Per Line)"
+            type="textarea"
+            wide
+          />
+          <div className="wide muted">
+            Existing linked accounts are retained. Add further accounts here.
+          </div>
+        </>
+      )}
+      <Field
+        name="reason"
+        label="Remarks / Reason For Stage, Date Or Follow-Up Change"
+        type="textarea"
+      />
+      <Field name="duplicate" label="Reason If Creating A Separate Similar Lead" type="textarea" />
+      {matches.length > 0 && (
+        <div className="wide">
+          <Notice>
+            <AlertCircle size={16} />
+            Similar Leads Found · {matches.map((l) => l.name + " · " + l.id).join(", ")}
+          </Notice>
+        </div>
+      )}
+      <div className="wide">
+        <h3>Product Potential · Monthly PKR</h3>
+        <DataTable
+          paginate={false}
+          headers={["Product", "Total Potential", "Relevant", "Expected Potential"]}
+          rows={amounts.map((a, i) => [
+            a.product,
+            <input
+              aria-label={a.product + " Total Potential"}
+              type="number"
+              min="0"
+              step=".01"
+              value={a.total}
+              onChange={(e) => update(i, "total", e.target.value)}
+            />,
+            <input
+              aria-label={a.product + " Relevant"}
+              type="checkbox"
+              checked={a.relevant}
+              onChange={(e) => update(i, "relevant", e.target.checked)}
+            />,
+            <input
+              aria-label={a.product + " Expected Potential"}
+              type="number"
+              min="0"
+              step=".01"
+              disabled={!a.relevant}
+              value={a.expected}
+              onChange={(e) => update(i, "expected", e.target.value)}
+            />,
+          ])}
+        />
+        <div className="potential-total">
+          Expected Revenue <strong>PKR {fmt(amount(amounts))}</strong>
+          <span>/ Month</span>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+export function CorrespondenceForm({
+  leadId,
+  only = false,
+  onClose,
+}: {
+  leadId: string;
+  only?: boolean;
+  onClose: () => void;
+}) {
+  const { db, repo, role } = useStrike(),
+    l = db.leads.find((l) => l.id === leadId)!;
+  const [files, setFiles] = useState<File[]>([]),
+    [channel, setChannel] = useState("Call");
+  return (
+    <Modal
+      large
+      title={only ? "Attach Evidence" : "Add Correspondence"}
+      onClose={onClose}
+      submit={only ? "Attach Evidence" : "Save Correspondence"}
+      onSubmit={(x) => {
+        repo.correspond(
+          role,
+          leadId,
+          x,
+          files.map((file, i) => ({ file, title: x["title" + i] || "", type: x["doc" + i] || "" })),
+          only,
+        );
+        toast.success(only ? "Evidence Uploaded" : "Correspondence Saved");
+        onClose();
+      }}
+    >
+      {!only && (
+        <>
+          <Field
+            name="channel"
+            label="Channel"
+            value={channel}
+            onChange={setChannel}
+            options={["Call", "Email", "WhatsApp", "Physical Visit"]}
+          />
+          <Field name="date" label="Date" value={TODAY} type="date" required />
+          <Field name="time" label="Time" value={NOW} type="time" required />
+          <Field name="contact" label="Contact Person" value={l.contact} />
+          <Field name="subject" label="Subject" />
+          <Field name="outcome" label="Outcome" value="Discussion Held" />
+          <Field name="remarks" label="Correspondence Remarks" type="textarea" wide />
+          <Field name="action" label="Next Action" value={l.action} />
+          <Field name="follow" label="Next Follow-Up Date" value={l.follow} type="date" />
+          <Field name="reason" label="Reason If Rescheduling" type="textarea" wide />
+          <label className="check-label wide">
+            <input name="complete" type="checkbox" />
+            This Correspondence Completes The Current Follow-Up
+          </label>
+          {channel === "Physical Visit" && (
+            <Field
+              name="plan"
+              label="Link Physical Visit Plan (Optional)"
+              options={[
+                ["", "No link"],
+                ...db.visits
+                  .filter(
+                    (v) =>
+                      (role !== "Salesperson" || v.owner === me(db, role).id) &&
+                      !v.unplanned &&
+                      v.status !== "Cancelled" &&
+                      v.customer === (l.customer || l.id),
+                  )
+                  .map(
+                    (v) =>
+                      [String(v.id), v.date + " " + v.time + " · " + who(db, v.owner)] as [
+                        string,
+                        string,
+                      ],
+                  ),
+              ]}
+              wide
+            />
+          )}
+          <div className="wide">
+            <Notice>
+              Visit status and stage remain unchanged. Use Visit Planner to record attendance.
+            </Notice>
+          </div>
+        </>
+      )}
+      <label className="field wide">
+        <span>Evidence files · 2 MB per file</span>
+        <input
+          aria-label="Evidence files"
+          type="file"
+          multiple
+          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.eml,.msg"
+          onChange={(e) => setFiles(Array.from(e.target.files || []))}
+        />
+      </label>
+      {files.map((f, i) => (
+        <div className="evidence-file wide" key={i}>
+          <strong>{f.name}</strong>
+          <div className="form-grid">
+            <Field name={"title" + i} label="Title" />
+            <Field
+              name={"doc" + i}
+              label="Document Type"
+              options={[
+                ["", "Select type"],
+                ...db.docs.filter((s) => !db.disabledOptions.includes("document|" + s)),
+              ]}
+            />
+          </div>
+        </div>
+      ))}
+      <p className="wide muted">
+        PDF, Word, Excel, PowerPoint, PNG, JPEG, TXT, EML or MSG. Files stay in this tab.
+      </p>
+    </Modal>
+  );
+}
+export function FollowupForm({ leadId, onClose }: { leadId: string; onClose: () => void }) {
+  const { db, repo, role } = useStrike(),
+    l = db.leads.find((l) => l.id === leadId)!;
+  return (
+    <Modal
+      title={"Update Follow-Up — " + l.name}
+      submit="Save"
+      onClose={onClose}
+      onSubmit={(x) => {
+        repo.followup(role, leadId, x);
+        toast.success(x["outcome"]);
+        onClose();
+      }}
+    >
+      <Field name="original" label="Original Follow-Up" value={l.follow} type="date" readOnly />
+      <Field
+        name="outcome"
+        label="Outcome"
+        value="Complete Follow-Up"
+        options={["Complete Follow-Up", "Reschedule"]}
+      />
+      <Field name="date" label="Next Follow-Up Date" type="date" />
+      <Field name="action" label="Next Action" value={l.action} />
+      <Field name="reason" label="Reason / Outcome Remarks" type="textarea" wide />
+    </Modal>
+  );
+}
+export function ActionForm({
+  title,
+  label = "Reason",
+  submit = "Save",
+  onClose,
+  onSubmit,
+  children,
+}: {
+  title: string;
+  label?: string;
+  submit?: string;
+  onClose: () => void;
+  onSubmit: (x: FormValues) => string | void;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      submit={submit}
+      onSubmit={(x) => {
+        const msg = onSubmit(x);
+        if (msg) toast.success(msg);
+        onClose();
+      }}
+    >
+      {children}
+      <Field name="reason" label={label} type="textarea" wide />
+    </Modal>
+  );
+}
+export function VisitDetails({ visit, onClose }: { visit: Visit; onClose: () => void }) {
+  const { db } = useStrike();
+  return (
+    <Modal title="Visit Details" onClose={onClose}>
+      <div className="wide">
+        <InfoGrid
+          rows={[
+            [
+              "Customer",
+              db.customers.find((c) => c.id === visit.customer)?.name ||
+                db.leads.find((l) => l.id === visit.customer)?.name,
+            ],
+            ["Person", who(db, visit.owner)],
+            ["Visit Date", visit.date],
+            ["Planned Time", visit.unplanned ? "Unplanned" : visit.time],
+            ["Contact Mode", visit.mode],
+            ["Purpose", visit.purpose],
+            ["Visit Status", visit.status],
+            ["Actual Time", visit.actual],
+            ["Reason", visit.reason || visit.cancel],
+            ["Remarks", visit.outRemarks || visit.remarks],
+          ]}
+        />
+      </div>
+    </Modal>
+  );
+}

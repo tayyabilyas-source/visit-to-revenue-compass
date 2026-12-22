@@ -1,0 +1,1834 @@
+{
+  "staff": [
+    {
+      "id": "A01",
+      "name": "Sample Admin",
+      "role": "Admin",
+      "manager": "",
+      "channel": "Administration",
+      "target": 0,
+      "designation": "Admin",
+      "email": "a01@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "No",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "N01",
+      "name": "Sample National",
+      "role": "National",
+      "manager": "",
+      "channel": "Management",
+      "target": 0,
+      "designation": "National",
+      "email": "n01@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "No",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "M01",
+      "name": "Sample Manager",
+      "role": "Manager",
+      "manager": "N01",
+      "channel": "Management",
+      "target": 1,
+      "designation": "Manager",
+      "email": "m01@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "Yes",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "S01",
+      "name": "Sample Rep A",
+      "role": "Salesperson",
+      "manager": "M01",
+      "channel": "Field",
+      "target": 2,
+      "designation": "Sales Executive",
+      "email": "s01@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "Yes",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "C01",
+      "name": "Sample Coordinator",
+      "role": "Coordinator",
+      "manager": "",
+      "channel": "Administration",
+      "target": 0,
+      "designation": "Coordinator",
+      "email": "c01@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "No",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "S02",
+      "name": "Sample Rep B",
+      "role": "Salesperson",
+      "manager": "M01",
+      "channel": "Field",
+      "target": 2,
+      "designation": "Sales Executive",
+      "email": "s02@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "Yes",
+      "eligible": "Yes",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "S03",
+      "name": "Sample Rep C",
+      "role": "Salesperson",
+      "manager": "N01",
+      "channel": "Field",
+      "target": 1,
+      "designation": "Sales Executive",
+      "email": "s03@example.invalid",
+      "branch": "Sample East",
+      "area": "East",
+      "active": "Yes",
+      "eligible": "Yes",
+      "start": "2026-09-01",
+      "end": "",
+      "aliases": ""
+    },
+    {
+      "id": "S04",
+      "name": "Sample Former Rep",
+      "role": "Salesperson",
+      "manager": "M01",
+      "channel": "Field",
+      "target": 1,
+      "designation": "Sales Executive",
+      "email": "s04@example.invalid",
+      "branch": "Sample Central",
+      "area": "Central",
+      "active": "No",
+      "eligible": "Yes",
+      "start": "2026-09-01",
+      "end": "2026-12-11",
+      "aliases": ""
+    }
+  ],
+  "customers": [
+    {
+      "id": "CU1",
+      "name": "Sample Customer A",
+      "owner": "S01",
+      "account": "AAA-BBB-01",
+      "type": "Existing",
+      "potential": "High",
+      "total": 30000,
+      "expected": 10000,
+      "master": true,
+      "status": "Won"
+    },
+    {
+      "id": "CU2",
+      "name": "Sample Customer B",
+      "owner": "S01",
+      "account": "AAA-BBB-02",
+      "type": "Existing",
+      "potential": "High",
+      "total": 40000,
+      "expected": 15000,
+      "master": true,
+      "status": "Lost"
+    },
+    {
+      "id": "CU3",
+      "name": "Sample Customer C",
+      "owner": "S01",
+      "account": "AAA-BBB-03",
+      "type": "Existing",
+      "potential": "High",
+      "total": 50000,
+      "expected": 20000,
+      "master": true,
+      "status": "Contacted"
+    },
+    {
+      "id": "CU4",
+      "name": "Sample Customer D",
+      "owner": "M01",
+      "account": "AAA-BBB-04",
+      "type": "Existing",
+      "potential": "High",
+      "total": 60000,
+      "expected": 25000,
+      "master": true,
+      "status": "Won"
+    },
+    {
+      "id": "CU5",
+      "name": "Sample Customer E",
+      "owner": "S02",
+      "account": "AAA-BBB-05",
+      "type": "Existing",
+      "potential": "High",
+      "total": 70000,
+      "expected": 30000,
+      "master": true,
+      "status": "Contacted"
+    },
+    {
+      "id": "CU6",
+      "name": "Sample Customer F",
+      "owner": "S02",
+      "account": "AAA-BBB-06",
+      "type": "Existing",
+      "potential": "High",
+      "total": 80000,
+      "expected": 35000,
+      "master": true,
+      "status": "Contacted"
+    },
+    {
+      "id": "CU7",
+      "name": "Sample Customer G",
+      "owner": "S03",
+      "account": "AAA-BBB-07",
+      "type": "Existing",
+      "potential": "High",
+      "total": 90000,
+      "expected": 40000,
+      "master": true,
+      "status": "Won"
+    },
+    {
+      "id": "CU8",
+      "name": "Sample Customer H",
+      "owner": "S03",
+      "account": "AAA-BBB-08",
+      "type": "Existing",
+      "potential": "High",
+      "total": 100000,
+      "expected": 45000,
+      "master": true,
+      "status": "Contacted"
+    },
+    {
+      "id": "CU9",
+      "name": "Sample Customer I",
+      "owner": "S01",
+      "account": "AAA-BBB-09",
+      "type": "Existing",
+      "potential": "High",
+      "total": 110000,
+      "expected": 50000,
+      "master": true,
+      "status": "Contacted"
+    },
+    {
+      "id": "CU10",
+      "name": "Sample Customer J",
+      "owner": "S02",
+      "account": "AAA-BBB-010",
+      "type": "Existing",
+      "potential": "High",
+      "total": 120000,
+      "expected": 55000,
+      "master": true,
+      "status": "Won"
+    }
+  ],
+  "leads": [
+    {
+      "id": "SL000001",
+      "name": "Sample Prospect A",
+      "customer": "",
+      "owner": "S01",
+      "stage": "Negotiation",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 1",
+      "email": "contact1@example.invalid",
+      "phone": "",
+      "source": "Prospecting",
+      "action": "Review proposal",
+      "follow": "2026-12-14",
+      "close": "2026-12-18",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 10000,
+          "expected": 5000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep A"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000002",
+      "name": "Sample Prospect B",
+      "customer": "",
+      "owner": "S01",
+      "stage": "Qualified",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 2",
+      "email": "contact2@example.invalid",
+      "phone": "",
+      "source": "Referral",
+      "action": "Confirm volumes",
+      "follow": "2026-12-15",
+      "close": "2026-12-19",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 15000,
+          "expected": 7500
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep A"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000003",
+      "name": "Sample Prospect C",
+      "customer": "",
+      "owner": "S01",
+      "stage": "Contacted",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 3",
+      "email": "contact3@example.invalid",
+      "phone": "",
+      "source": "Website",
+      "action": "Arrange call",
+      "follow": "2026-12-16",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 20000,
+          "expected": 10000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep A"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000004",
+      "name": "Sample Prospect D",
+      "customer": "",
+      "owner": "S02",
+      "stage": "Proposal Submitted",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 4",
+      "email": "contact4@example.invalid",
+      "phone": "",
+      "source": "Walk-In",
+      "action": "Check terms",
+      "follow": "2026-12-17",
+      "close": "2026-12-21",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 25000,
+          "expected": 12500
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep B"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000005",
+      "name": "Sample Prospect E",
+      "customer": "",
+      "owner": "S03",
+      "stage": "New",
+      "branch": "Sample East",
+      "contact": "Sample Contact 5",
+      "email": "contact5@example.invalid",
+      "phone": "",
+      "source": "Prospecting",
+      "action": "Introduce service",
+      "follow": "2026-12-19",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 30000,
+          "expected": 15000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep C"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000006",
+      "name": "Sample Prospect F",
+      "customer": "",
+      "owner": "M01",
+      "stage": "On Hold",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 6",
+      "email": "contact6@example.invalid",
+      "phone": "",
+      "source": "Referral",
+      "action": "Review timing",
+      "follow": "2026-12-18",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 35000,
+          "expected": 17500
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Manager"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000007",
+      "name": "Sample Customer A",
+      "customer": "CU1",
+      "owner": "S01",
+      "stage": "Won",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 7",
+      "email": "contact7@example.invalid",
+      "phone": "",
+      "source": "Website",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 40000,
+          "expected": 20000
+        }
+      ],
+      "accounts": [
+        "AAA-BBB-01"
+      ],
+      "won": "2026-12-03",
+      "frozen": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 40000,
+          "expected": 20000
+        }
+      ],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep A"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000008",
+      "name": "Sample Prospect H",
+      "customer": "",
+      "owner": "S02",
+      "stage": "Lost",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 8",
+      "email": "contact8@example.invalid",
+      "phone": "",
+      "source": "Walk-In",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 45000,
+          "expected": 22500
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep B"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000009",
+      "name": "Sample Prospect I",
+      "customer": "",
+      "owner": "",
+      "stage": "New",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 9",
+      "email": "contact9@example.invalid",
+      "phone": "",
+      "source": "Prospecting",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 50000,
+          "expected": 25000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Unassigned"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000010",
+      "name": "Sample Prospect J",
+      "customer": "",
+      "owner": "S04",
+      "stage": "Contacted",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 10",
+      "email": "contact10@example.invalid",
+      "phone": "",
+      "source": "Referral",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 55000,
+          "expected": 27500
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Former Rep"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000011",
+      "name": "Sample Prospect K",
+      "customer": "",
+      "owner": "S01",
+      "stage": "New",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 11",
+      "email": "contact11@example.invalid",
+      "phone": "",
+      "source": "Website",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 60000,
+          "expected": 30000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": true,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep A"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000012",
+      "name": "Sample Customer E",
+      "customer": "CU5",
+      "owner": "S02",
+      "stage": "Won",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 12",
+      "email": "contact12@example.invalid",
+      "phone": "",
+      "source": "Walk-In",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 65000,
+          "expected": 32500
+        }
+      ],
+      "accounts": [
+        "AAA-BBB-05"
+      ],
+      "won": "2026-07-14",
+      "frozen": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 65000,
+          "expected": 32500
+        }
+      ],
+      "archived": false,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Rep B"
+        }
+      ],
+      "evidence": []
+    },
+    {
+      "id": "SL000013",
+      "name": "Sample Prospect M",
+      "customer": "",
+      "owner": "S04",
+      "stage": "New",
+      "branch": "Sample Central",
+      "contact": "Sample Contact 13",
+      "email": "contact13@example.invalid",
+      "phone": "",
+      "source": "Prospecting",
+      "action": "",
+      "follow": "",
+      "close": "",
+      "amounts": [
+        {
+          "product": "Domestic",
+          "relevant": true,
+          "total": 70000,
+          "expected": 35000
+        }
+      ],
+      "accounts": [],
+      "won": "",
+      "frozen": [],
+      "archived": true,
+      "history": [
+        {
+          "title": "Lead created",
+          "body": "Sample record · Sample Former Rep"
+        }
+      ],
+      "evidence": []
+    }
+  ],
+  "visits": [
+    {
+      "id": 41,
+      "owner": "S01",
+      "date": "2026-12-01",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 42,
+      "owner": "S01",
+      "date": "2026-12-01",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 43,
+      "owner": "M01",
+      "date": "2026-12-01",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 44,
+      "owner": "S02",
+      "date": "2026-12-01",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 45,
+      "owner": "S03",
+      "date": "2026-12-01",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 46,
+      "owner": "S01",
+      "date": "2026-12-02",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 47,
+      "owner": "S01",
+      "date": "2026-12-02",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 48,
+      "owner": "M01",
+      "date": "2026-12-02",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 49,
+      "owner": "S02",
+      "date": "2026-12-02",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 50,
+      "owner": "S03",
+      "date": "2026-12-02",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 51,
+      "owner": "S01",
+      "date": "2026-12-03",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": true,
+      "actual": "09:00",
+      "remarks": "Unplanned visit"
+    },
+    {
+      "id": 52,
+      "owner": "S01",
+      "date": "2026-12-03",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 53,
+      "owner": "M01",
+      "date": "2026-12-03",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 54,
+      "owner": "S02",
+      "date": "2026-12-03",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 55,
+      "owner": "S02",
+      "date": "2026-12-03",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 56,
+      "owner": "S01",
+      "date": "2026-12-04",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 57,
+      "owner": "S01",
+      "date": "2026-12-04",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": true,
+      "actual": "12:00",
+      "remarks": "Unplanned visit"
+    },
+    {
+      "id": 58,
+      "owner": "M01",
+      "date": "2026-12-04",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 59,
+      "owner": "S02",
+      "date": "2026-12-04",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 60,
+      "owner": "S02",
+      "date": "2026-12-04",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 61,
+      "owner": "S03",
+      "date": "2026-12-04",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 62,
+      "owner": "S01",
+      "date": "2026-12-07",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 63,
+      "owner": "S01",
+      "date": "2026-12-07",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 64,
+      "owner": "S02",
+      "date": "2026-12-07",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 65,
+      "owner": "S02",
+      "date": "2026-12-07",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": true,
+      "actual": "09:00",
+      "remarks": "Unplanned visit"
+    },
+    {
+      "id": 66,
+      "owner": "S03",
+      "date": "2026-12-07",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 67,
+      "owner": "S01",
+      "date": "2026-12-08",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 68,
+      "owner": "S01",
+      "date": "2026-12-08",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 69,
+      "owner": "M01",
+      "date": "2026-12-08",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 70,
+      "owner": "S02",
+      "date": "2026-12-08",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 71,
+      "owner": "S03",
+      "date": "2026-12-08",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": true,
+      "actual": "12:00",
+      "remarks": "Unplanned visit"
+    },
+    {
+      "id": 72,
+      "owner": "S01",
+      "date": "2026-12-09",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 73,
+      "owner": "S01",
+      "date": "2026-12-09",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 74,
+      "owner": "M01",
+      "date": "2026-12-09",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 75,
+      "owner": "S02",
+      "date": "2026-12-09",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 76,
+      "owner": "S03",
+      "date": "2026-12-09",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 77,
+      "owner": "S01",
+      "date": "2026-12-10",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 78,
+      "owner": "S01",
+      "date": "2026-12-10",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 79,
+      "owner": "M01",
+      "date": "2026-12-10",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 80,
+      "owner": "S02",
+      "date": "2026-12-10",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 81,
+      "owner": "S02",
+      "date": "2026-12-10",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 82,
+      "owner": "S01",
+      "date": "2026-12-11",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 83,
+      "owner": "S01",
+      "date": "2026-12-11",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 84,
+      "owner": "M01",
+      "date": "2026-12-11",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 85,
+      "owner": "S02",
+      "date": "2026-12-11",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 86,
+      "owner": "S02",
+      "date": "2026-12-11",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 87,
+      "owner": "S03",
+      "date": "2026-12-11",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "12:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 88,
+      "owner": "S01",
+      "date": "2026-12-14",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "09:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 89,
+      "owner": "S01",
+      "date": "2026-12-14",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 90,
+      "owner": "S03",
+      "date": "2026-12-14",
+      "time": "12:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Missed",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 91,
+      "owner": "S01",
+      "date": "2026-12-15",
+      "time": "14:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 92,
+      "owner": "S01",
+      "date": "2026-12-16",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU1",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 93,
+      "owner": "S02",
+      "date": "2026-12-15",
+      "time": "14:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 94,
+      "owner": "S02",
+      "date": "2026-12-16",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU5",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 95,
+      "owner": "S03",
+      "date": "2026-12-15",
+      "time": "14:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 96,
+      "owner": "S03",
+      "date": "2026-12-16",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU7",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 97,
+      "owner": "M01",
+      "date": "2026-12-15",
+      "time": "14:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 98,
+      "owner": "M01",
+      "date": "2026-12-16",
+      "time": "09:00",
+      "mode": "Physical",
+      "customer": "CU4",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 99,
+      "owner": "S01",
+      "date": "2026-12-15",
+      "time": "10:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "10:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 100,
+      "owner": "S02",
+      "date": "2026-12-15",
+      "time": "10:00",
+      "mode": "Physical",
+      "customer": "CU6",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Completed",
+      "unplanned": false,
+      "actual": "10:00",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 101,
+      "owner": "S01",
+      "date": "2026-12-15",
+      "time": "15:00",
+      "mode": "Call",
+      "customer": "CU3",
+      "type": "Existing",
+      "purpose": "Retention",
+      "status": "Planned",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs"
+    },
+    {
+      "id": 102,
+      "owner": "S01",
+      "date": "2026-12-17",
+      "time": "10:00",
+      "mode": "Physical",
+      "customer": "CU2",
+      "type": "Existing",
+      "purpose": "Development",
+      "status": "Cancelled",
+      "unplanned": false,
+      "actual": "",
+      "remarks": "Review service needs",
+      "cancel": "Sample schedule change"
+    }
+  ],
+  "absences": [
+    {
+      "id": 1,
+      "owner": "S02",
+      "from": "2026-12-14",
+      "to": "2026-12-14",
+      "reason": "Training",
+      "remarks": "Sample session"
+    }
+  ],
+  "actuals": {
+    "2026-12|AAA-BBB-01|Domestic": 12000,
+    "2026-07|AAA-BBB-05|Domestic": 8000,
+    "2026-08|AAA-BBB-05|Domestic": 11000,
+    "2026-09|AAA-BBB-05|Domestic": 0,
+    "2026-10|AAA-BBB-05|Domestic": 19500,
+    "2026-11|AAA-BBB-05|Domestic": 23000,
+    "2026-12|AAA-BBB-05|Domestic": 27000
+  },
+  "movementData": {
+    "CU1": [
+      3400,
+      5100
+    ],
+    "CU2": [
+      0,
+      6000
+    ],
+    "CU3": [
+      10200,
+      null
+    ],
+    "CU4": [
+      13600,
+      20400
+    ],
+    "CU5": [
+      17000,
+      15000
+    ],
+    "CU6": [
+      20400,
+      18000
+    ],
+    "CU7": [
+      23800,
+      35700
+    ],
+    "CU8": [
+      27200,
+      24000
+    ],
+    "CU9": [
+      30600,
+      27000
+    ],
+    "CU10": [
+      34000,
+      51000
+    ]
+  },
+  "strikeLog": [
+    {
+      "owner": "S01",
+      "name": "Sample Customer A",
+      "type": "Retention",
+      "mode": "Physical",
+      "basis": "STRIKE default",
+      "date": "2026-12-15"
+    },
+    {
+      "owner": "S02",
+      "name": "Sample Customer E",
+      "type": "Acquisition",
+      "mode": "Call",
+      "basis": "Source report",
+      "date": "2026-12-14"
+    }
+  ],
+  "cfg": {
+    "cutoff": "22:00",
+    "workdays": "1,2,3,4,5",
+    "holidays": "",
+    "target": 5,
+    "tolerance": 0
+  },
+  "types": {
+    "New": [
+      "Acquisition"
+    ],
+    "Lost": [
+      "Regain"
+    ],
+    "Existing": [
+      "Development",
+      "Retention",
+      "Complaint Resolution"
+    ]
+  },
+  "reasons": [
+    "Customer Unavailable",
+    "Appointment Cancelled",
+    "Customer Requested Reschedule",
+    "Access / Travel Issue",
+    "Other"
+  ],
+  "modes": [
+    "Physical",
+    "Call",
+    "Online"
+  ],
+  "stages": [
+    "New",
+    "Contacted",
+    "Qualified",
+    "Proposal Submitted",
+    "Negotiation",
+    "On Hold",
+    "Won",
+    "Lost"
+  ],
+  "products": [
+    "Domestic",
+    "Bank",
+    "Cod",
+    "International",
+    "Express Cargo",
+    "Print & Distribution",
+    "Warehousing & Transportation"
+  ],
+  "short": [
+    "Dom",
+    "Bnk",
+    "Cod",
+    "Intl",
+    "Ec",
+    "P&D",
+    "W&T"
+  ],
+  "sources": [
+    "Prospecting",
+    "Referral",
+    "Website",
+    "Walk-In",
+    "STRIKE Migration"
+  ],
+  "docs": [
+    "Email",
+    "Proposal",
+    "CRF",
+    "Other"
+  ],
+  "templates": {
+    "existing": [
+      "Account Number",
+      "Customer Name",
+      "Branch",
+      "Employee ID"
+    ],
+    "users": [
+      "User ID",
+      "Name",
+      "Email",
+      "Role",
+      "Manager ID",
+      "Branch",
+      "Zone",
+      "STRIKE Names",
+      "Active",
+      "Designation",
+      "Sales Channel",
+      "Daily Physical Target",
+      "Reporting Manager Name",
+      "Include in Visit Targets",
+      "Inactive Date",
+      "Active Date",
+      "Type"
+    ],
+    "sales": [
+      "Period Start",
+      "Period End",
+      "Account Number",
+      "Branch",
+      "Revenue",
+      "Shipments",
+      "COD Shipments"
+    ],
+    "customers": [
+      "Customer ID",
+      "Customer Name",
+      "Account Number",
+      "Branch",
+      "Zone",
+      "Owner ID",
+      "Category",
+      "Potential",
+      "Potential Revenue",
+      "Expected Revenue"
+    ],
+    "activities": [
+      "S. No.",
+      "Creation Date",
+      "Regional Manager Name",
+      "Sales Manager Name",
+      "Branch Manager Name",
+      "Created By",
+      "Lead Name",
+      "Activity Type",
+      "Activity Date Time",
+      "Customer Name",
+      "Account Number",
+      "Zone",
+      "Branch",
+      "Contact Person",
+      "Potential Revenue",
+      "Expected Revenue",
+      "Description"
+    ],
+    "leads": [
+      "S. No.",
+      "Creation Date/Time",
+      "Lead Name",
+      "Customer Name",
+      "Account Number",
+      "Regional Manager Name",
+      "Sales Manager Name",
+      "Branch Manager Name",
+      "Sales Person Name",
+      "Zone",
+      "Branch",
+      "Total Activity Attempts",
+      "Last Activity Performed Date/Time",
+      "Status",
+      "Status - Date/Time",
+      "Product",
+      "Potential Revenue",
+      "Expected Revenue"
+    ]
+  }
+}
