@@ -9,15 +9,17 @@ import {
 import { toast } from "sonner";
 import { Repository } from "../../data/repository";
 import type { Filters, Role, Database, LeadFilters } from "../../domain/model";
-import { day, MONTH, TODAY } from "../../domain/rules";
-export const defaultFilters = (): Filters => ({ from: day(-6), to: TODAY });
-export const defaultLeadFilters = (): LeadFilters => ({
-  tab: "Active",
-  view: "All Leads",
-  layout: "Table",
-  due: "All Due",
-  month: MONTH,
-});
+import { day, MONTH, TODAY, NOW, refreshClock } from "../../domain/rules";
+import { weekDateRange } from "../../domain/date-ranges";
+import { useSharedDemo, SharedDemoGate } from "./shared-demo";
+export const defaultFilters = (): Filters => {
+  refreshClock();
+  return { from: day(-6), to: TODAY };
+};
+export const defaultLeadFilters = (): LeadFilters => {
+  refreshClock();
+  return { tab: "Active", view: "All Leads", layout: "Table", due: "All Due", month: MONTH };
+};
 interface AppContext {
   theme: "light" | "dark";
   toggleTheme: () => void;
@@ -31,12 +33,21 @@ interface AppContext {
   setSigned: (v: boolean) => void;
   filters: Filters;
   setFilters: (f: Filters) => void;
+  plannerFilters: Filters;
+  setPlannerFilters: (f: Filters) => void;
   leadFilters: LeadFilters;
   setLeadFilters: (f: LeadFilters) => void;
   run: (fn: () => string | void) => boolean;
 }
 const Context = createContext<AppContext | null>(null);
 export function StrikeProvider({ children }: { children: ReactNode }) {
+  const [, setClockMinute] = useState(TODAY + "T" + NOW);
+  useEffect(() => {
+    const tick = () => setClockMinute(refreshClock());
+    tick();
+    const timer = window.setInterval(tick, 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   useEffect(() => {
@@ -55,13 +66,16 @@ export function StrikeProvider({ children }: { children: ReactNode }) {
     });
   const [repo] = useState(() => new Repository()),
     db = useSyncExternalStore(repo.subscribe, repo.snapshot, repo.snapshot);
+  const shared = useSharedDemo(repo);
   const [role, updateRole] = useState<Role>("Admin"),
     [signed, setSigned] = useState(false),
     [filters, setFilters] = useState(defaultFilters),
+    [plannerFilters, setPlannerFilters] = useState<Filters>(() => weekDateRange(TODAY)),
     [leadFilters, setLeadFilters] = useState(defaultLeadFilters);
   const setRole = (r: Role) => {
     updateRole(r);
     setFilters(defaultFilters());
+    setPlannerFilters(weekDateRange(TODAY));
     setLeadFilters(defaultLeadFilters());
   };
   const run = (fn: () => string | void) => {
@@ -89,12 +103,14 @@ export function StrikeProvider({ children }: { children: ReactNode }) {
         setSigned,
         filters,
         setFilters,
+        plannerFilters,
+        setPlannerFilters,
         leadFilters,
         setLeadFilters,
         run,
       }}
     >
-      {children}
+      <SharedDemoGate {...shared}>{children}</SharedDemoGate>
     </Context.Provider>
   );
 }

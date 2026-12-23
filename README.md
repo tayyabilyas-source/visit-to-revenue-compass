@@ -1,5 +1,7 @@
 # Visit To Revenue Compass
 
+For the current shared Supabase demo and Netlify deployment instructions, see [docs/NETLIFY.md](docs/NETLIFY.md). Local development uses `npm run dev -- --host 0.0.0.0 --port 8080` with the configured, ignored `.env.local`.
+
 Read prototype.html completely before writing code. Then build only the foundation.
 
 1. Design tokens and shared components from Project Knowledge: AppShell, pill top nav, PageHeader,

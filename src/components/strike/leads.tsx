@@ -1,3 +1,4 @@
+import { ReferenceLink } from "./references";
 import { AdminLeadAnalytics } from "./admin-lead-analytics";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -46,9 +47,10 @@ import {
   FollowupForm,
   ActionForm,
   VisitForm,
+  VisitDetails,
   choices,
 } from "./forms";
-import { OrgFields } from "./visits";
+import { OrgFields, VisitPlanner } from "./visits";
 import {
   active,
   amount,
@@ -60,6 +62,7 @@ import {
   filterLeads,
   leadStats,
   leadScope,
+  people,
   dueOptions,
   fmt,
   MONTH,
@@ -155,6 +158,7 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
                 ["Referred By", l.referredBy],
                 ["Parent Code", l.parentCode],
                 ["Account No", l.accountNo || l.accounts.join(", ")],
+                ["Linked customer", l.customer ? <ReferenceLink id={l.customer} /> : "—"],
                 ["Opportunity Type", l.opportunityType],
                 ["Opportunity Timeline", l.opportunityTimeline],
                 ["Main Competitor", l.competitor],
@@ -181,7 +185,7 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
           )}
           {l.previous && (
             <Notice>
-              Previous Lead Reference · {l.previous}
+              Previous Lead Reference · <ReferenceLink id={l.previous}>{l.previous}</ReferenceLink>
               {!canRead(
                 db,
                 role,
@@ -226,7 +230,11 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
             headers={["Account Number", "Action"]}
             empty="No Linked Accounts"
             rows={l.accounts.map((n) => [
-              <span className="account-code">{n}</span>,
+              <span className="account-code">
+                <ReferenceLink id={db.customers.find((c) => c.account === n)?.id || n}>
+                  {n}
+                </ReferenceLink>
+              </span>,
               writable && isAdmin(role) ? (
                 <button
                   onClick={() =>
@@ -295,7 +303,12 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
                   )),
             )
             .map((v) => [
-              pretty(v.date),
+              <button
+                className="text-link"
+                onClick={() => setModal(<VisitDetails visit={v} onClose={close} />)}
+              >
+                {pretty(v.date)}
+              </button>,
               who(db, v.owner),
               v.purpose,
               <StatusTag status={v.status} />,
@@ -493,14 +506,17 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
 }
 export function SalesLeads({
   embedded = false,
+  dashboard = false,
   leadIds,
 }: {
   embedded?: boolean;
+  dashboard?: boolean;
   leadIds?: string[];
 }) {
   const navigate = useNavigate();
   const openLead = (id: string) => void navigate({ to: "/lead/$leadId", params: { leadId: id } });
   const [modal, setModal] = useState<ReactNode>(null);
+  const [pipelineSection, setPipelineSection] = useState("Leads");
   const { db, role, leadFilters: f, setLeadFilters } = useStrike(),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10);
@@ -524,12 +540,37 @@ export function SalesLeads({
           v.owner === l.owner,
       )
       .sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (!embedded && !dashboard && role === "National" && pipelineSection === "Visits")
+    return (
+      <>
+        <div className="section-heading pipeline-title">
+          <h2>Your pipeline, in focus.</h2>
+          <Segmented
+            options={["Leads", "Visits"]}
+            value={pipelineSection}
+            onChange={setPipelineSection}
+            label="Pipeline module"
+          />
+        </div>
+        <VisitPlanner />
+      </>
+    );
   return (
     <>
       {!embedded && (
         <>
           <div className="section-heading">
-            <h2>Your pipeline, in focus.</h2>
+            <div className="pipeline-title">
+              <h2>Your pipeline, in focus.</h2>
+              {!dashboard && role === "National" && (
+                <Segmented
+                  options={["Leads", "Visits"]}
+                  value={pipelineSection}
+                  onChange={setPipelineSection}
+                  label="Pipeline module"
+                />
+              )}
+            </div>
             <Segmented
               options={["Table", "Board"]}
               value={f.layout}
@@ -586,10 +627,12 @@ export function SalesLeads({
           </div>
           <FilterBar
             range={f}
-            onQuickRange={(from, to) => update({ from, to })}
+            onQuickRange={(from, to) =>
+              update({ from, to, month: from.slice(0, 7), year: from.slice(0, 4) })
+            }
             onApply={(x) =>
               update(
-                role === "Admin" && x["year"] && x["month"]
+                role !== "Coordinator" && x["year"] && x["month"]
                   ? { ...x, month: x["year"] + "-" + x["month"].slice(-2) }
                   : x,
               )
@@ -601,10 +644,10 @@ export function SalesLeads({
           >
             <OrgFields
               values={f}
-              areaLabel={role === "Admin" ? "Zone" : "Area"}
-              personLabel={role === "Admin" ? "Sales Person" : "Person"}
+              areaLabel={role !== "Coordinator" ? "Zone" : "Area"}
+              personLabel={role !== "Coordinator" ? "Sales Person" : "Person"}
             />
-            {role === "Admin" && (
+            {role !== "Coordinator" && (
               <>
                 <Field
                   name="year"
@@ -621,7 +664,11 @@ export function SalesLeads({
                   options={[
                     ["", "All regions"],
                     ...Array.from(
-                      new Set(db.leads.map((l) => l.region).filter((r): r is string => !!r)),
+                      new Set(
+                        leadScope(db, role, {})
+                          .map((l) => l.region)
+                          .filter((r): r is string => !!r),
+                      ),
                     ),
                   ]}
                 />
@@ -631,7 +678,7 @@ export function SalesLeads({
                   value={f.regionalManager}
                   options={[
                     ["", "All regional managers"],
-                    ...choices(db.staff.filter((p) => p.role === "National")),
+                    ...choices(people(db, role).filter((p) => p.role === "National")),
                   ]}
                 />
                 <Field
@@ -640,7 +687,7 @@ export function SalesLeads({
                   value={f.salesManager}
                   options={[
                     ["", "All sales managers"],
-                    ...choices(db.staff.filter((p) => p.role === "Manager")),
+                    ...choices(people(db, role).filter((p) => p.role === "Manager")),
                   ]}
                 />
                 <Field
@@ -649,7 +696,9 @@ export function SalesLeads({
                   value={f.branchManager}
                   options={[
                     ["", "All branch managers"],
-                    ...choices(db.staff.filter((p) => /branch manager/i.test(p.designation))),
+                    ...choices(
+                      people(db, role).filter((p) => /branch manager/i.test(p.designation)),
+                    ),
                   ]}
                 />
               </>
@@ -672,7 +721,7 @@ export function SalesLeads({
           </FilterBar>
         </>
       )}
-      {!embedded && role === "Admin" && (
+      {!embedded && role !== "Coordinator" && (
         <AdminLeadAnalytics
           scope={f}
           leads={leadScope(db, role, f).filter(

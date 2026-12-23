@@ -184,7 +184,7 @@ export function hierarchy(db: Database, ps: Person[]) {
       own = level === "person";
     const exported =
       level === "national"
-        ? ["National Total", "", "", "", ""]
+        ? ["Company Total", "", "", "", ""]
         : level === "area"
           ? [area + " Subtotal", "", "", "", ""]
           : level === "city"
@@ -209,7 +209,7 @@ export function hierarchy(db: Database, ps: Person[]) {
     return ancestors.concat(key);
   }
   if (ps.length) {
-    const root = node("national", "root", "National Total", ps);
+    const root = node("national", "root", "Company Total", ps);
     for (const a of new Set(ps.map((p) => p.area))) {
       const ap = ps.filter((p) => p.area === a),
         ar = node("area", "a" + a, a + " Subtotal", ap, root);

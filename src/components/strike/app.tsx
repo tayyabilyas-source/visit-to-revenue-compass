@@ -28,8 +28,9 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "../ui/sheet";
-import { pages, roles, type Page, type Role } from "../../domain/model";
-import { canPage, me, TODAY, reps } from "../../domain/rules";
+import { pages, roles, roleLabel, type Page, type Role } from "../../domain/model";
+import { canPage, me, TODAY, NOW, pretty, reps } from "../../domain/rules";
+import { weekDateRange } from "../../domain/date-ranges";
 import { useStrike, defaultFilters, defaultLeadFilters } from "./context";
 import { Avatar, EmptyState, Field, IconButton, PageHeader } from "./ui";
 import { Dashboard, DailyReport, VisitPlanner } from "./visits";
@@ -37,6 +38,7 @@ import { LeadForm, VisitForm } from "./forms";
 import { SalesLeads } from "./leads";
 import { LeadDetail } from "./leads";
 import { Sidebar } from "./sidebar";
+import { CustomerDetail } from "./customer-detail";
 import { Acquisition, RevenuePage } from "./revenue";
 import {
   Account,
@@ -61,7 +63,7 @@ const setupPages: Page[] = [
 ];
 const descriptions: Record<Page, string> = {
   dashboard: "",
-  daily: "From the national picture to every visit. All in one report.",
+  daily: "From the company overview to every visit. All in one report.",
   planner: "Make room for the conversations that move business forward.",
   leads: "Build relationships. Stay on top of every opportunity.",
   acquisition: "Follow every new win from potential to real revenue.",
@@ -170,7 +172,7 @@ export function SignIn() {
               label="Choose your role"
               value={role}
               onChange={(v) => setRole(v as Role)}
-              options={[...roles]}
+              options={roles.map((r) => [r, roleLabel(r)] as [string, string])}
             />
             <Field
               name="email"
@@ -188,12 +190,14 @@ export function SignIn() {
           <div className="signin-notice">
             <ShieldCheck size={18} />
             <p>
-              This is a frontend sample. Details are prefilled, and changes reset when you reload.
+              {import.meta.env["VITE_SHARED_DEMO"] === "true"
+                ? "Shared demo workspace. Role selection is for demonstration; shared data stays saved across devices."
+                : "This is a frontend sample. Details are prefilled, and changes reset when you reload."}
             </p>
           </div>
           <div className="signin-clock">
             <i className="live-dot" />
-            15 Dec 2026 · 15:30 PKT<span>v2.1.2</span>
+            {pretty(TODAY)} · {NOW} PKT<span>v2.1.2</span>
           </div>
         </section>
       </div>
@@ -205,9 +209,18 @@ export function SignIn() {
     </div>
   );
 }
-export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?: string }) {
+export function StrikeApp({
+  page = "dashboard",
+  leadId,
+  customerId,
+}: {
+  page?: Page;
+  leadId?: string;
+  customerId?: string;
+}) {
   const { theme, toggleTheme, sidebarCollapsed, setSidebarCollapsed } = useStrike();
-  const { db, role, setRole, signed, setSigned, setFilters, setLeadFilters } = useStrike(),
+  const { db, role, setRole, signed, setSigned, setFilters, setPlannerFilters, setLeadFilters } =
+      useStrike(),
     [drawer, setDrawer] = useState(false),
     [modal, setModal] = useState<ReactNode>(null),
     [scenario, setScenario] = useState("Normal"),
@@ -221,12 +234,11 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
       return;
     }
     if (page === "planner")
-      setFilters({
-        from: TODAY,
-        to: TODAY,
+      (role === "National" ? setPlannerFilters : setFilters)({
+        ...weekDateRange(TODAY),
         person: reps(db, role).some((p) => p.id === me(db, role).id) ? me(db, role).id : "",
       });
-  }, [page, role]);
+  }, [page, role, signed]);
   const changeRole = (r: Role) => {
     setRole(r);
     if (!canPage(r, page)) void navigate({ to: "/" });
@@ -255,11 +267,11 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
     if (!canPage(role, page)) return null;
     switch (page) {
       case "dashboard":
-        return <Dashboard />;
+        return <Dashboard key={role} />;
       case "daily":
         return <DailyReport key={role} />;
       case "planner":
-        return <VisitPlanner />;
+        return <VisitPlanner key={role} />;
       case "leads":
         return leadId ? (
           <div className="lead-detail-workspace">
@@ -273,7 +285,7 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
             </aside>
           </div>
         ) : (
-          <SalesLeads />
+          <SalesLeads key={role} />
         );
       case "acquisition":
         return <Acquisition />;
@@ -286,7 +298,14 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
       case "users":
         return <UserHierarchy />;
       case "customers":
-        return <Customers />;
+        return customerId ? (
+          <CustomerDetail
+            customerId={customerId}
+            onClose={() => void navigate({ to: "/$page", params: { page: "customers" } })}
+          />
+        ) : (
+          <Customers />
+        );
       case "strike":
         return <Customers strike />;
       case "activities":
@@ -342,7 +361,9 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
                   onChange={(e) => changeRole(e.target.value as Role)}
                 >
                   {roles.map((r) => (
-                    <option key={r}>{r}</option>
+                    <option key={r} value={r}>
+                      {roleLabel(r)}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -367,7 +388,7 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
               <DropdownMenuContent className="strike-dropdown" align="end">
                 <DropdownMenuLabel>
                   {me(db, role).name}
-                  <small>{role}</small>
+                  <small>{roleLabel(role)}</small>
                 </DropdownMenuLabel>
                 <DropdownMenuItem onSelect={() => setModal(<Account onClose={close} />)}>
                   <UserRound size={15} />
@@ -395,7 +416,7 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
           className={page === "dashboard" ? "dashboard-main" : undefined}
         >
           <PageHeader
-            title={leadId ? "Lead details" : pages[page]}
+            title={leadId ? "Lead details" : customerId ? "Customer details" : pages[page]}
             description={descriptions[page]}
           >
             {["planner", "leads"].includes(page) && (
@@ -444,7 +465,7 @@ export function StrikeApp({ page = "dashboard", leadId }: { page?: Page; leadId?
                     Add Visit Plan
                   </button>
                 )}
-            {page === "dashboard" && role === "Manager" && (
+            {page === "dashboard" && ["Admin", "Manager", "National"].includes(role) && (
               <button
                 className="primary main-action"
                 onClick={() => setModal(<LeadForm onClose={close} />)}

@@ -1,3 +1,4 @@
+import { ReferenceLink } from "./references";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -14,10 +15,11 @@ import {
   Pencil,
   Plus,
   ShieldCheck,
+  Target,
   Users,
 } from "lucide-react";
 import type { Absence, Customer, FormValues, Person } from "../../domain/model";
-import { pages, roles } from "../../domain/model";
+import { pages, roles, roleLabel } from "../../domain/model";
 import { useStrike } from "./context";
 import { CommonFilters } from "./visits";
 import { ActionForm, choices } from "./forms";
@@ -252,7 +254,7 @@ export function UserHierarchy() {
           ]}
           rows={db.staff
             .filter((p) =>
-              [p.name, p.id, p.branch, p.role]
+              [p.name, p.id, p.branch, roleLabel(p.role)]
                 .join(" ")
                 .toLowerCase()
                 .includes(query.toLowerCase()),
@@ -307,7 +309,7 @@ function UserForm({ user: p, onClose }: { user?: Person; onClose: () => void }) 
         name="role"
         label="Access role"
         value={p?.role || "Salesperson"}
-        options={[...roles]}
+        options={roles.map((r) => [r, roleLabel(r)] as [string, string])}
       />
       <Field
         name="manager"
@@ -316,6 +318,7 @@ function UserForm({ user: p, onClose }: { user?: Person; onClose: () => void }) 
         options={[["", "None"], ...choices(db.staff.filter((a) => a !== p))]}
       />
       <Field name="branch" label="Branch" value={p?.branch} />
+      <Field name="region" label="Region" value={p?.region} />
       <Field name="area" label="Zone" value={p?.area} />
       <Field
         name="channel"
@@ -326,9 +329,10 @@ function UserForm({ user: p, onClose }: { user?: Person; onClose: () => void }) 
       <Field
         name="target"
         label="Daily physical target"
-        value={p?.target || 0}
+        value={p?.target ?? db.cfg.target}
         type="number"
         min={0}
+        step={1}
       />
       <Field
         name="eligible"
@@ -399,7 +403,9 @@ export function Customers({ strike = false }: { strike?: boolean }) {
           ]}
           rows={rows.map((c) => [
             <>
-              <strong>{c.name}</strong>
+              <strong>
+                <ReferenceLink id={c.id} />
+              </strong>
               <small>{c.id}</small>
             </>,
             <span className="account-code">{c.account || "Prospect"}</span>,
@@ -530,7 +536,13 @@ export function Activities() {
             .map(({ a, index }) => [
               pretty(a.date) + " 10:00",
               who(db, a.owner),
-              a.name,
+              <ReferenceLink
+                id={
+                  db.customers.find((c) => c.name === a.name && c.owner === a.owner)?.id ||
+                  db.leads.find((l) => l.name === a.name && l.owner === a.owner)?.id ||
+                  a.name
+                }
+              />,
               a.type,
               <StatusTag status={a.mode} />,
               a.basis,
@@ -739,6 +751,56 @@ function SourceImport({ kind, onClose }: { kind: string; onClose: () => void }) 
     </Modal>
   );
 }
+function VisitTargetForm({ onClose }: { onClose: () => void }) {
+  const { db, repo, role } = useStrike();
+  const [owner, setOwner] = useState("all");
+  const [target, setTarget] = useState(String(db.cfg.target));
+  const members = db.staff.filter(
+    (p) =>
+      p.active === "Yes" &&
+      p.eligible === "Yes" &&
+      !["Administration", "Telesales"].includes(p.channel),
+  );
+  return (
+    <Modal
+      title="Set visit targets"
+      onClose={onClose}
+      submit="Apply visit target"
+      onSubmit={() => {
+        toast.success(repo.saveVisitTargets(role, { owner, target }));
+        onClose();
+      }}
+    >
+      <Field
+        name="owner"
+        label="Apply to"
+        value={owner}
+        onChange={(id) => {
+          setOwner(id);
+          setTarget(String(db.staff.find((p) => p.id === id)?.target ?? db.cfg.target));
+        }}
+        options={[["all", "All active target-eligible users"], ...choices(members)]}
+      />
+      <Field
+        name="target"
+        label="Daily visit target"
+        value={target}
+        onChange={setTarget}
+        type="number"
+        min={0}
+        max={100}
+        step={1}
+        required
+      />
+      <div className="wide">
+        <Notice>
+          Physical visits per working day. Working days, holidays, absences and target eligibility
+          apply automatically.
+        </Notice>
+      </div>
+    </Modal>
+  );
+}
 export function Settings() {
   const { db, repo, role } = useStrike(),
     [modal, setModal] = useState<ReactNode>(null),
@@ -866,69 +928,82 @@ export function Settings() {
       <section className="card">
         <div className="section-heading">
           <h2>Operating rules</h2>
-          <button
-            onClick={() =>
-              setModal(
-                <Modal
-                  title="Operating rules"
-                  onClose={close}
-                  submit="Save rules"
-                  onSubmit={(x) => {
-                    toast.success(repo.saveRules(role, x));
-                    close();
-                  }}
-                >
-                  <Field
-                    name="target"
-                    label="Minimum daily physical visits"
-                    value={db.cfg.target}
-                    type="number"
-                    min={5}
-                    max={100}
-                    required
-                  />
-                  <Field
-                    name="cutoff"
-                    label="Previous-day cutoff (PKT)"
-                    value={db.cfg.cutoff}
-                    type="time"
-                    required
-                  />
-                  <Field
-                    name="workdays"
-                    label="Workdays (0 Sunday … 6 Saturday)"
-                    value={db.cfg.workdays}
-                  />
-                  <Field
-                    name="holidays"
-                    label="Holidays (YYYY-MM-DD, comma separated)"
-                    value={db.cfg.holidays}
-                  />
-                  <Field
-                    name="tolerance"
-                    label="No-change tolerance (PKR)"
-                    value={db.cfg.tolerance}
-                    type="number"
-                    min={0}
-                    required
-                  />
-                </Modal>,
-              )
-            }
-          >
-            <Pencil size={14} />
-            Edit
-          </button>
+          <div className="actions">
+            <button
+              className="primary"
+              onClick={() => setModal(<VisitTargetForm onClose={close} />)}
+            >
+              <Target size={14} />
+              Set visit targets
+            </button>
+            <button
+              onClick={() =>
+                setModal(
+                  <Modal
+                    title="Operating rules"
+                    onClose={close}
+                    submit="Save rules"
+                    onSubmit={(x) => {
+                      toast.success(repo.saveRules(role, x));
+                      close();
+                    }}
+                  >
+                    <Field
+                      name="target"
+                      label="Default daily visit target"
+                      value={db.cfg.target}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step={1}
+                      required
+                    />
+                    <Field
+                      name="cutoff"
+                      label="Previous-day cutoff (PKT)"
+                      value={db.cfg.cutoff}
+                      type="time"
+                      required
+                    />
+                    <Field
+                      name="workdays"
+                      label="Workdays (0 Sunday … 6 Saturday)"
+                      value={db.cfg.workdays}
+                    />
+                    <Field
+                      name="holidays"
+                      label="Holidays (YYYY-MM-DD, comma separated)"
+                      value={db.cfg.holidays}
+                    />
+                    <Field
+                      name="tolerance"
+                      label="No-change tolerance (PKR)"
+                      value={db.cfg.tolerance}
+                      type="number"
+                      min={0}
+                      required
+                    />
+                  </Modal>,
+                )
+              }
+            >
+              <Pencil size={14} />
+              Edit
+            </button>
+          </div>
         </div>
         <InfoGrid
           rows={[
-            ["Minimum daily physical visits", db.cfg.target],
+            ["Default daily visit target", String(db.cfg.target)],
             ["Previous-day cutoff (PKT)", db.cfg.cutoff],
             ["Workdays", db.cfg.workdays],
             ["Holidays", db.cfg.holidays || "None"],
             ["No-change tolerance (PKR)", db.cfg.tolerance],
           ]}
         />
+        <p className="muted">
+          Use Set visit targets to update existing users. The default is used for new users.
+        </p>
       </section>
       <section className="card">
         <h2>Customer Type / Purpose Mapping</h2>
@@ -1065,7 +1140,7 @@ export function Guide() {
   const entries = [
     [
       "Plan a visit",
-      "Choose a future date before " +
+      "Choose today to plan and record an on-the-spot visit. For future dates, submit before " +
         db.cfg.cutoff +
         " PKT on the previous day. New uses the internal pipeline. Lost and Existing use the customer list.",
       "planner",
@@ -1104,7 +1179,7 @@ export function Guide() {
           Better relationships.
         </h2>
         <p>Your guide to planning, following up, and turning conversations into revenue.</p>
-        <span className="guide-meta">Sample day · 15 December 2026, 15:30 PKT</span>
+        <span className="guide-meta">Current day · {pretty(TODAY)} PKT</span>
       </div>
       <div className="guide-steps">
         {entries.map(([title, body, page], i) => (
@@ -1144,7 +1219,7 @@ export function Account({ onClose }: { onClose: () => void }) {
         <Avatar name={p.name} />
         <div>
           <h2>{p.name}</h2>
-          <p>{role}</p>
+          <p>{roleLabel(role)}</p>
         </div>
       </div>
       <div className="wide">

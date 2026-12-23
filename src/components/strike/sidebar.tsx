@@ -17,7 +17,7 @@ import {
   LogOut,
   UserRound,
 } from "lucide-react";
-import { pages, type Page } from "../../domain/model";
+import { pages, roleLabel, type Page } from "../../domain/model";
 import { canPage, me } from "../../domain/rules";
 import { useStrike } from "./context";
 import { Avatar } from "./ui";
@@ -91,7 +91,7 @@ export function Sidebar({
           <Avatar name={me(db, role).name} />
           <span>
             {me(db, role).name}
-            <small>{role}</small>
+            <small>{roleLabel(role)}</small>
           </span>
         </button>
         <button onClick={onSignout} title="Sign out" aria-label="Sign out">

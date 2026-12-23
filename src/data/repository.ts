@@ -27,6 +27,7 @@ import {
   who,
   TODAY,
   NOW,
+  refreshClock,
   day,
   add,
   windowOpen,
@@ -42,7 +43,7 @@ import {
 import { parseRevenue, previewImport, validateAbsence, validateUser } from "../domain/reports";
 
 export function freshDatabase(): Database {
-  return {
+  const db: Database = {
     ...(structuredClone(sample) as unknown as Omit<
       Database,
       "disabledOptions" | "logs" | "issues" | "scanDone" | "migrated"
@@ -53,11 +54,19 @@ export function freshDatabase(): Database {
     scanDone: false,
     migrated: false,
   };
+  for (const p of db.staff)
+    if (p.role === "National") {
+      p.name = p.name.replace(/\bNational\b/g, "HOD");
+      p.designation = p.designation.replace(/\bNational\b/g, "HOD");
+    }
+  return db;
 }
 export class Repository {
   private db = freshDatabase();
   private listeners = new Set<() => void>();
   private uid = Math.max(40, ...this.db.visits.map((v) => v.id));
+  private idEnd = Infinity;
+  private sharedChanged: (() => void) | undefined;
   snapshot = () => this.db;
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -66,8 +75,26 @@ export class Repository {
   private changed() {
     this.db = { ...this.db };
     this.listeners.forEach((fn) => fn());
+    this.sharedChanged?.();
+  }
+  replaceShared(db: Database) {
+    this.db = db;
+    this.listeners.forEach((fn) => fn());
+  }
+  attachShared(start: number, end: number, changed: () => void) {
+    this.uid = start;
+    this.idEnd = end;
+    this.sharedChanged = changed;
+  }
+  detachShared() {
+    this.sharedChanged = undefined;
+  }
+  private nextId() {
+    must(this.uid < this.idEnd, "Reload shared data before creating more records");
+    return ++this.uid;
   }
   reset() {
+    must(!this.sharedChanged, "Shared demo data cannot be reset from this browser");
     this.db = freshDatabase();
     this.uid = Math.max(40, ...this.db.visits.map((v) => v.id));
     this.changed();
@@ -90,7 +117,7 @@ export class Repository {
     if (prior) must(canRefer(this.db, role, prior), "Lead is outside your permitted records");
     const result = validateLead(this.db, role, x, amounts, old, prior),
       l: Lead = old || {
-        id: "SL" + String(++this.uid).padStart(6, "0"),
+        id: "SL" + String(this.nextId()).padStart(6, "0"),
         name: "",
         customer: "",
         owner: "",
@@ -266,14 +293,23 @@ export class Repository {
     );
   }
   saveVisit(role: Role, x: FormValues, id?: number, out = false) {
+    refreshClock();
     let v = this.db.visits.find((v) => v.id === id);
     const o = v?.owner || x["owner"]!,
       cid = v?.customer || x["customer"]!,
       d = v?.date || x["date"]!;
     must(cid, "Choose an active customer");
     must(allowed(this.db, role, o), "Plan is outside your reporting team");
+    must(
+      role !== "National" || o === me(this.db, role).id,
+      "HOD can manage only their own visit plans",
+    );
     const same = (a: Visit) => a.owner === o && a.date === d && a.customer === cid && a !== v;
     if (out) {
+      must(
+        d <= TODAY && (isAdmin(role) || d === TODAY),
+        "Visit outcomes must be recorded on the visit date (PKT); only Admin can correct past dates",
+      );
       must(!v || canReport(this.db, role, v), "Only the plan owner can update their attendance");
       if (!v)
         must(
@@ -298,7 +334,7 @@ export class Repository {
       );
       if (!v) {
         v = {
-          id: ++this.uid,
+          id: this.nextId(),
           owner: o,
           date: d,
           customer: cid,
@@ -323,11 +359,11 @@ export class Repository {
     }
     must(!v || canEditVisit(this.db, role, v), "Plan changed. Refresh first");
     must(
-      d > TODAY,
-      "Visit plans must be for a future date; current-day and past-date plans are not allowed",
+      d >= TODAY,
+      "Visit plans must be for today or a future date; past-date plans are not allowed",
     );
     must(
-      windowOpen(this.db, d),
+      d === TODAY || windowOpen(this.db, d),
       "Submission closed: the cutoff for " +
         d +
         " was " +
@@ -354,7 +390,7 @@ export class Repository {
     else
       this.db.visits.push({
         ...x,
-        id: ++this.uid,
+        id: this.nextId(),
         owner: o,
         date: d,
         time: x["time"]!,
@@ -391,7 +427,7 @@ export class Repository {
     const split = a && !isAdmin(role) && a.from <= TODAY;
     if (split) a.to = TODAY;
     if (a && !split) Object.assign(a, x);
-    else this.db.absences.push({ ...x, id: ++this.uid } as unknown as Absence);
+    else this.db.absences.push({ ...x, id: this.nextId() } as unknown as Absence);
     this.changed();
     return "Absence saved. Visit targets are adjusted for the covered working days.";
   }
@@ -438,7 +474,7 @@ export class Repository {
     else
       this.db.customers.push({
         ...value,
-        id: "CU" + ++this.uid,
+        id: "CU" + this.nextId(),
         master: false,
         status: "Prospect",
       } as unknown as Customer);
@@ -506,9 +542,36 @@ export class Repository {
           ),
       "Select a valid date",
     );
+    must(
+      x["target"]?.trim() &&
+        Number.isInteger(Number(x["target"])) &&
+        Number(x["target"]) >= 0 &&
+        Number(x["target"]) <= 100,
+      "Daily visit target must be a whole number from 0 to 100",
+    );
     Object.assign(this.db.cfg, x, { target: +x["target"]!, tolerance: +x["tolerance"]! });
     this.changed();
     return "Settings saved";
+  }
+  saveVisitTargets(role: Role, x: FormValues) {
+    must(isAdmin(role), "You do not have permission for this action");
+    const target = Number(x["target"]);
+    must(
+      x["target"]?.trim() && Number.isInteger(target) && target >= 0 && target <= 100,
+      "Daily visit target must be a whole number from 0 to 100",
+    );
+    const members = this.db.staff.filter(
+      (p) =>
+        p.active === "Yes" &&
+        p.eligible === "Yes" &&
+        !["Administration", "Telesales"].includes(p.channel) &&
+        (x["owner"] === "all" || p.id === x["owner"]),
+    );
+    must(members.length, "Choose an active target-eligible user");
+    for (const p of members) p.target = target;
+    if (x["owner"] === "all") this.db.cfg.target = target;
+    this.changed();
+    return `Daily visit target updated for ${members.length} user${members.length === 1 ? "" : "s"}`;
   }
   mapping(role: Role, type: string, purposes: string[]) {
     must(isAdmin(role), "You do not have permission for this action");
@@ -568,7 +631,7 @@ export class Repository {
       ["Sample Legacy B", "SRC-02", "Archived"],
     ])
       this.db.leads.push({
-        id: "SL" + String(++this.uid).padStart(6, "0"),
+        id: "SL" + String(this.nextId()).padStart(6, "0"),
         name: name!,
         owner: "S01",
         branch: "Sample Central",

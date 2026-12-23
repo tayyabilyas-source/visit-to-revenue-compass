@@ -1,3 +1,4 @@
+import { ReferenceLink } from "./references";
 import { useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { ArrowUpRight, Download, FileUp, TrendingUp, Wallet } from "lucide-react";
@@ -110,7 +111,12 @@ export function Acquisition() {
                       months.some((d) => [d, a, p].join("|") in db.actuals)),
                 )
                 .map((p) => [
-                  a,
+                  <ReferenceLink
+                    id={db.customers.find((c) => c.account === a)?.id || l.id}
+                    onNavigate={close}
+                  >
+                    {a}
+                  </ReferenceLink>,
                   p,
                   ...months.map((d) =>
                     db.actuals[[d, a, p].join("|")] == null
@@ -128,7 +134,12 @@ export function Acquisition() {
           <InfoGrid
             rows={[
               ["Won Date", pretty(l.won)],
-              ["Lead ID", l.id],
+              [
+                "Lead ID",
+                <ReferenceLink id={l.id} onNavigate={close}>
+                  {l.id}
+                </ReferenceLink>,
+              ],
             ]}
           />
         </div>
@@ -346,7 +357,9 @@ export function RevenuePage({ sales = false }: { sales?: boolean }) {
             "Expected Revenue achievement",
           ]}
           rows={data.map(({ c, m }) => [
-            <strong>{c.name}</strong>,
+            <strong>
+              <ReferenceLink id={c.id} />
+            </strong>,
             who(db, c.owner),
             pretty(lastPhysicalVisit(db, role, c.id, filters)),
             m.baseline == null ? "—" : fmt(m.baseline),

@@ -88,10 +88,10 @@ export function AdminLeadAnalytics({
   leads: Lead[];
   scope: Partial<LeadFilters>;
 }) {
-  const { db } = useStrike(),
+  const { db, role } = useStrike(),
     a = leadAnalytics(db, leads),
     [view, setView] = useState("Table"),
-    activities = activitySummary(db, analyticsVisits(db, scope)).map((r) => ({
+    activities = activitySummary(db, analyticsVisits(db, scope, role)).map((r) => ({
       label: r.label,
       count: r.count,
       tpr: r.potential,
@@ -109,9 +109,9 @@ export function AdminLeadAnalytics({
     <div className="admin-lead-analytics">
       <div className="stats-grid three-stats">
         <StatCard
-          label="Total Leads"
-          value={a.total}
-          subtitle="Unarchived leads · Current scope"
+          label="Total Won"
+          value={leads.filter((lead) => lead.stage === "Won").length}
+          subtitle="Won leads · Current scope"
           color="lavender"
         />
         <StatCard

@@ -1,19 +1,14 @@
+import { ReferenceLink, RelatedLeadLinks } from "./references";
 import { ActivitySummary } from "./activity-summary";
 import { BreakdownChart } from "./breakdown-chart";
-import { dashboardBreakdowns, dashboardLeads } from "../../domain/dashboard";
+import { dashboardBreakdowns, dashboardLeads, visitRevenueSummary } from "../../domain/dashboard";
+import { SalesLeads } from "./leads";
+import { TeamCoverage } from "./team-coverage";
+import { VisitCharts } from "./visit-charts";
+import { weekDateRange } from "../../domain/date-ranges";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  ReferenceLine,
-} from "recharts";
 import {
   ArrowUpRight,
   Check,
@@ -30,6 +25,7 @@ import {
   Plus,
   Target,
   TrendingUp,
+  Wallet,
   X,
 } from "lucide-react";
 import { useStrike, defaultFilters } from "./context";
@@ -61,6 +57,7 @@ import {
   pretty,
   fmt,
   TODAY,
+  NOW,
   MONTH,
   day,
   date,
@@ -127,8 +124,19 @@ export function OrgFields({
     </>
   );
 }
-export function CommonFilters({ children }: { children?: ReactNode }) {
-  const { filters, setFilters, run } = useStrike();
+export function CommonFilters({
+  children,
+  personal = false,
+}: {
+  children?: ReactNode;
+  personal?: boolean;
+}) {
+  const context = useStrike();
+  const { run, db, role } = context;
+  const filters = personal ? context.plannerFilters : context.filters;
+  const update = personal ? context.setPlannerFilters : context.setFilters;
+  const setFilters = (value: typeof filters) =>
+    update(personal ? { from: value.from, to: value.to, person: me(db, role).id } : value);
   return (
     <div className="common-filters">
       <FilterBar
@@ -144,7 +152,7 @@ export function CommonFilters({ children }: { children?: ReactNode }) {
       >
         <Field name="from" label="From" value={filters.from} type="date" required />
         <Field name="to" label="Through" value={filters.to} type="date" required />
-        <OrgFields values={filters} designation />
+        {!personal && <OrgFields values={filters} designation />}
         {children}
       </FilterBar>
       <div className="applied-range">
@@ -157,16 +165,47 @@ export function CommonFilters({ children }: { children?: ReactNode }) {
   );
 }
 export function Dashboard() {
+  const { role } = useStrike();
+  const [view, setView] = useState("Visits");
+  const executive = role === "Admin" || role === "National";
+  return (
+    <>
+      <div className="overview-greeting">
+        <div className="overview-heading">
+          <span className="overview-label">
+            <span className="live-dot" /> Your team, at a glance
+          </span>
+          {executive && (
+            <Segmented
+              options={["Visits", "Leads"]}
+              value={view}
+              onChange={setView}
+              label="Dashboard module"
+            />
+          )}
+        </div>
+        <span>
+          <time dateTime={`${TODAY}T${NOW}:00+05:00`}>
+            {pretty(TODAY)} · {NOW} PKT
+          </time>
+        </span>
+      </div>
+      {executive && view === "Leads" ? <SalesLeads dashboard /> : <VisitDashboard />}
+    </>
+  );
+}
+function VisitDashboard() {
   const { db, role, filters, setLeadFilters, leadFilters } = useStrike(),
     ps = staffScope(db, role, filters),
     ds = days(filters.from, filters.to),
     m = metrics(db, ps, ds),
     daily = ds.map((d) => ({ date: d, ...metrics(db, ps, [d]) }));
-  const [comparison, setComparison] = useState("Completed"),
-    [modal, setModal] = useState<ReactNode>(null),
+  const [modal, setModal] = useState<ReactNode>(null),
     close = () => setModal(null);
   const leadRows = dashboardLeads(db, role, filters);
   const breakdown = dashboardBreakdowns(db, role, filters, m.done);
+  const executive = role === "Admin" || role === "National";
+  const revenue = visitRevenueSummary(db, m.done);
   const drilldown = (title: string, list: Visit[]) =>
     setModal(
       <Modal title={title} onClose={close} large>
@@ -176,7 +215,7 @@ export function Dashboard() {
             rows={list.map((v) => [
               pretty(v.date),
               who(db, v.owner),
-              customer(db, v.customer)?.name,
+              <ReferenceLink id={v.customer} onNavigate={close} />,
               v.purpose,
               <StatusTag status={v.status} />,
             ])}
@@ -193,6 +232,7 @@ export function Dashboard() {
     color: string;
     icon: ReactNode;
     spark: number[];
+    money?: boolean;
   }[] = [
     {
       label: "Target",
@@ -254,26 +294,40 @@ export function Dashboard() {
       spark: daily.map((d) => d.plans.length),
     },
   ];
+  if (executive)
+    tileData.splice(
+      2,
+      0,
+      {
+        label: "TPR",
+        value: revenue.potential,
+        base: 0,
+        money: true,
+        sub: "Total Potential Revenue · Unique completed customers",
+        color: "sky",
+        icon: <TrendingUp size={16} />,
+        spark: daily.map((d) => visitRevenueSummary(db, d.done).potential),
+      },
+      {
+        label: "TCR",
+        value: revenue.committed,
+        base: 0,
+        money: true,
+        sub: "Expected / Committed Revenue · Unique completed customers",
+        color: "mint",
+        icon: <Wallet size={16} />,
+        spark: daily.map((d) => d.revenue),
+      },
+    );
+  const visibleTiles =
+    role === "National"
+      ? tileData.filter((t) => ["Target", "Completed", "TPR", "TCR"].includes(t.label))
+      : tileData;
   const stats = leadStats(db, role),
     overdueCount = stats[2]!.length,
     todayCount = stats[3]!.length;
-  const chartData = daily
-    .filter((d) => work(db, d.date))
-    .map((d) => ({
-      date: pretty(d.date).slice(0, 6),
-      Target: d.target,
-      [comparison]: comparison === "Completed" ? d.done.length : d.plans.length,
-    }));
   return (
     <>
-      <div className="overview-greeting">
-        <div>
-          <span className="live-dot" /> Your team, at a glance
-        </div>
-        <span>
-          <time dateTime="2026-12-15T15:30:00+05:00">15 Dec 2026 · 15:30 PKT</time>
-        </span>
-      </div>
       <CommonFilters />
       <div className="section-heading">
         <h2>
@@ -282,12 +336,16 @@ export function Dashboard() {
         </h2>
         <span className="muted">Physical visits · PKR</span>
       </div>
-      <div className="stats-grid">
-        {tileData.map((t) => (
+      <div
+        className={"stats-grid" + (executive ? " executive-visit-stats" : "")}
+        role="region"
+        aria-label="Visit performance summary"
+      >
+        {visibleTiles.map((t) => (
           <StatCard
             key={t.label}
             label={t.label}
-            value={t.value}
+            value={t.money ? "PKR " + fmt(t.value) : t.value}
             subtitle={
               <>
                 {t.base > 0 && <Achievement actual={t.value} base={t.base} />} {t.sub}
@@ -301,142 +359,11 @@ export function Dashboard() {
         ))}
       </div>
       <div className="dashboard-grid">
-        <section className="card performance-chart">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">VISIT OVERVIEW</span>
-              <h2>A little progress, every day.</h2>
-            </div>
-            <Segmented
-              options={["Completed", "Planned"]}
-              value={comparison}
-              onChange={setComparison}
-            />
-          </div>
-          <div className="chart-legend">
-            <span>
-              <i className="legend-dot lavender" />
-              Target
-            </span>
-            <span>
-              <i className="legend-dot blue" />
-              {comparison}
-            </span>
-            <span className="chart-legend-end">
-              <Achievement actual={m.done.length} base={m.target} /> of target
-            </span>
-          </div>
-          <div className="chart-container">
-            {chartData.length ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={chartData} margin={{ top: 20, right: 20, left: -25, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="visit-fill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#93C5F8" stopOpacity={0.8} />
-                      <stop offset="100%" stopColor="#93C5F8" stopOpacity={0.02} />
-                    </linearGradient>
-                    <pattern id="target-hatch" patternUnits="userSpaceOnUse" width="7" height="7">
-                      <path
-                        d="M-1,1 l2,-2 M0,7 l7,-7 M6,8 l2,-2"
-                        stroke="#d8d3eb"
-                        strokeWidth="1"
-                      />
-                    </pattern>
-                  </defs>
-                  <CartesianGrid vertical={false} stroke="#eeeef1" />
-                  <XAxis
-                    dataKey="date"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fill: "#6B7280", fontSize: 12 }}
-                    dy={10}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    allowDecimals={false}
-                    tick={{ fill: "#6B7280", fontSize: 12 }}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      borderRadius: 16,
-                      border: 0,
-                      boxShadow: "0 5px 30px #11121415",
-                    }}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="Target"
-                    stroke="#9d90da"
-                    fill="url(#target-hatch)"
-                    strokeWidth={2}
-                    strokeDasharray="4 5"
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey={comparison}
-                    stroke="#3B82F6"
-                    fill="url(#visit-fill)"
-                    strokeWidth={3}
-                    activeDot={{ r: 6, stroke: "#fff", strokeWidth: 3 }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptyState title="No working days in this range." />
-            )}
-          </div>
-          <div className="chart-bottom">
-            <span>Completed visits count once per customer and date.</span>
-            <Link to="/$page" params={{ page: "daily" }}>
-              View full report <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        </section>
+        <VisitCharts daily={daily} target={m.target} completed={m.done.length} />
         {role === "Salesperson" ? (
           <ActivitySummary visits={m.done} />
         ) : (
-          <section className="card area-performance">
-            <div className="section-heading">
-              <div>
-                <span className="eyebrow">TEAM COVERAGE</span>
-                <h2>Performance by area</h2>
-              </div>
-              <span className="round-glyph">
-                <ArrowUpRight size={18} />
-              </span>
-            </div>
-            <p className="muted">Completed visits against the team's target.</p>
-            {uniq(ps.map((p) => p.area)).map((a, i) => {
-              const r = metrics(
-                db,
-                ps.filter((p) => p.area === a),
-                ds,
-              );
-              return (
-                <div className="area-row" key={a}>
-                  <div>
-                    <span className={"area-icon " + (i ? "sky" : "lavender")}>{a[0]}</span>
-                    <div>
-                      <strong>{a}</strong>
-                      <small>
-                        {r.done.length} of {r.target} visits
-                      </small>
-                    </div>
-                    <Achievement actual={r.done.length} base={r.target} />
-                  </div>
-                  <TickBar value={r.done.length} max={r.target} color={i ? "sky" : "lavender"} />
-                </div>
-              );
-            })}
-            <div className="visit-revenue">
-              <span>Expected visit revenue</span>
-              <strong>
-                <small>PKR</small> {fmt(m.revenue)}
-              </strong>
-              <p>From unique completed customers</p>
-            </div>
-          </section>
+          <TeamCoverage people={ps} dates={ds} />
         )}
       </div>
       <div className="breakdown-grid">
@@ -695,19 +622,40 @@ export function DailyReport() {
   );
 }
 export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
-  const { db, role, repo, filters, setFilters, run } = useStrike(),
-    [view, setView] = useState("Calendar"),
-    [period, setPeriod] = useState("Day"),
+  const context = useStrike();
+  const { db, role, repo, run } = context;
+  const personal = role === "National";
+  const filters = personal ? context.plannerFilters : context.filters;
+  const setFilters = personal ? context.setPlannerFilters : context.setFilters;
+  const personalMetrics = metrics(
+    db,
+    staffScope(db, role, { from: filters.from, to: filters.to, person: me(db, role).id }),
+    days(filters.from, filters.to),
+  );
+  const [view, setView] = useState("Calendar"),
     [query, setQuery] = useState(""),
     [selected, setSelected] = useState<Visit | null>(null),
     [modal, setModal] = useState<ReactNode>(null),
     close = () => setModal(null);
-  const [calendarMonth, setCalendarMonth] = useState(MONTH),
-    [anchor, setAnchor] = useState(TODAY);
+  const [calendarMonth, setCalendarMonth] = useState(MONTH);
+  const selectedWeek = weekDateRange(filters.from);
+  const afterMonth = date(filters.from.slice(0, 7) + "-01");
+  afterMonth.setUTCMonth(afterMonth.getUTCMonth() + 1);
+  const period =
+    filters.from === filters.to
+      ? "Day"
+      : filters.from === selectedWeek.from && filters.to === selectedWeek.to
+        ? "Week"
+        : filters.from.endsWith("-01") &&
+            filters.to === add(afterMonth.toISOString().slice(0, 10), -1)
+          ? "Month"
+          : "Custom";
+  const anchor = filters.from <= TODAY && filters.to >= TODAY ? TODAY : filters.from;
   const list = db.visits
     .filter(
       (v) =>
         allowed(db, role, v.owner) &&
+        (!personal || v.owner === me(db, role).id) &&
         match(personFor(v.owner)) &&
         v.date >= filters.from &&
         v.date <= filters.to &&
@@ -736,18 +684,17 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
   function match(p: ReturnType<typeof personFor>) {
     return (
       !!p &&
-      (!filters.person || p.id === filters.person) &&
-      (!filters.area || p.area === filters.area) &&
-      (!filters.branch || p.branch === filters.branch) &&
-      (!filters.designation || p.designation === filters.designation)
+      (personal ||
+        ((!filters.person || p.id === filters.person) &&
+          (!filters.area || p.area === filters.area) &&
+          (!filters.branch || p.branch === filters.branch) &&
+          (!filters.designation || p.designation === filters.designation)))
     );
   }
   function calendarRange(d: string, p = period) {
-    setAnchor(d);
     if (p === "Day") setFilters({ ...filters, from: d, to: d });
     else if (p === "Week") {
-      const start = add(d, -((date(d).getUTCDay() + 6) % 7));
-      setFilters({ ...filters, from: start, to: add(start, 6) });
+      setFilters({ ...filters, ...weekDateRange(d) });
     } else {
       const start = d.slice(0, 7) + "-01",
         next = date(start);
@@ -763,7 +710,7 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
   const monthLength =
     +monthEnd > 0 ? date(add(monthEnd.toISOString().slice(0, 10), -1)).getUTCDate() : 31;
   const plan = (d?: string) =>
-    setModal(<VisitForm prefillDate={d && d > TODAY ? d : undefined} onClose={close} />);
+    setModal(<VisitForm prefillDate={d && d >= TODAY ? d : undefined} onClose={close} />);
   const act = (v: Visit, kind: string) => {
     if (kind === "view") setModal(<VisitDetails visit={v} onClose={close} />);
     if (kind === "edit") setModal(<VisitForm visitId={v.id} onClose={close} />);
@@ -783,7 +730,31 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
   const completed = list.filter((v) => v.status === "Completed").length;
   return (
     <>
-      <CommonFilters />
+      <CommonFilters personal={personal} />
+      {personal && (
+        <section className="personal-plan-summary" aria-label="Your visit plan summary">
+          <div className="section-heading">
+            <h2>Your visit plans</h2>
+            <span className="muted">Your physical visits · Applied date range</span>
+          </div>
+          <div className="stats-grid personal-plan-stats">
+            {[
+              ["Planned completed", personalMetrics.planned.length, "sky"],
+              ["Unplanned completed", personalMetrics.unplanned.length, "lavender"],
+              ["Missed planned", personalMetrics.missed.length, "amber"],
+              ["Total planned", personalMetrics.plans.length, "mint"],
+            ].map(([label, value, color]) => (
+              <StatCard
+                key={label}
+                label={String(label)}
+                value={Number(value)}
+                color={String(color)}
+                subtitle="Your visits only"
+              />
+            ))}
+          </div>
+        </section>
+      )}
       <div className="planner-top">
         <Segmented options={["Calendar", "List"]} value={view} onChange={setView} />
         <div className="actions">
@@ -793,7 +764,6 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
               options={["Day", "Week", "Month"]}
               value={period}
               onChange={(v) => {
-                setPeriod(v);
                 calendarRange(anchor, v);
               }}
             />
@@ -856,7 +826,9 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
               </>,
               who(db, v.owner),
               <>
-                <strong>{customer(db, v.customer)?.name}</strong>
+                <strong>
+                  <ReferenceLink id={v.customer} />
+                </strong>
                 <small>
                   {"account" in (customer(db, v.customer) || {})
                     ? (customer(db, v.customer) as { account: string }).account
@@ -1098,6 +1070,8 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
         >
           <div className="wide event-popover">
             <StatusTag status={selected.status} />
+            <ReferenceLink id={selected.customer} onNavigate={() => setSelected(null)} />
+            <RelatedLeadLinks id={selected.customer} onNavigate={() => setSelected(null)} />
             <h2>{selected.purpose}</h2>
             <p>
               <CalendarDays size={16} />
@@ -1113,11 +1087,21 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
               {canEditVisit(db, role, selected) && windowOpen(db, selected.date) && (
                 <button onClick={() => act(selected, "edit")}>Edit Plan</button>
               )}
-              {canReport(db, role, selected) && (
-                <button className="primary" onClick={() => act(selected, "outcome")}>
-                  Update Status
-                </button>
-              )}
+              {selected.status !== "Cancelled" &&
+                (role === "Admin" || selected.owner === me(db, role).id) && (
+                  <button
+                    className="primary"
+                    disabled={!canReport(db, role, selected)}
+                    title={
+                      canReport(db, role, selected)
+                        ? "Update visit outcome"
+                        : "Available on the visit date (PKT); Admin can correct past dates"
+                    }
+                    onClick={() => act(selected, "outcome")}
+                  >
+                    Update Status
+                  </button>
+                )}
               {canCancel(db, role, selected) && (
                 <button className="danger-button" onClick={() => act(selected, "cancel")}>
                   Cancel Visit Plan

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PageRouteImport } from './routes/$page'
+import { Route as CustomerCustomerIdRouteImport } from './routes/customer.$customerId'
 import { Route as LeadLeadIdRouteImport } from './routes/lead.$leadId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const PageRoute = PageRouteImport.update({
   path: '/$page',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CustomerCustomerIdRoute = CustomerCustomerIdRouteImport.update({
+  id: '/customer/$customerId',
+  path: '/customer/$customerId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LeadLeadIdRoute = LeadLeadIdRouteImport.update({
   id: '/lead/$leadId',
   path: '/lead/$leadId',
@@ -32,30 +38,34 @@ const LeadLeadIdRoute = LeadLeadIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$page': typeof PageRoute
+  '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/lead/$leadId': typeof LeadLeadIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$page': typeof PageRoute
+  '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/lead/$leadId': typeof LeadLeadIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/$page': typeof PageRoute
+  '/customer/$customerId': typeof CustomerCustomerIdRoute
   '/lead/$leadId': typeof LeadLeadIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$page' | '/lead/$leadId'
+  fullPaths: '/' | '/$page' | '/customer/$customerId' | '/lead/$leadId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$page' | '/lead/$leadId'
-  id: '__root__' | '/' | '/$page' | '/lead/$leadId'
+  to: '/' | '/$page' | '/customer/$customerId' | '/lead/$leadId'
+  id: '__root__' | '/' | '/$page' | '/customer/$customerId' | '/lead/$leadId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PageRoute: typeof PageRoute
+  CustomerCustomerIdRoute: typeof CustomerCustomerIdRoute
   LeadLeadIdRoute: typeof LeadLeadIdRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/customer/$customerId': {
+      id: '/customer/$customerId'
+      path: '/customer/$customerId'
+      fullPath: '/customer/$customerId'
+      preLoaderRoute: typeof CustomerCustomerIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lead/$leadId': {
       id: '/lead/$leadId'
       path: '/lead/$leadId'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PageRoute: PageRoute,
+  CustomerCustomerIdRoute: CustomerCustomerIdRoute,
   LeadLeadIdRoute: LeadLeadIdRoute,
 }
 export const routeTree = rootRouteImport

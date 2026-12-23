@@ -12,9 +12,18 @@ import {
   type FormValues,
 } from "./model";
 
-export const TODAY = "2026-12-15";
-export const NOW = "15:30";
-export const MONTH = "2026-12";
+import { pakistanClock } from "./pakistan-clock";
+const initialClock = pakistanClock();
+export let TODAY = initialClock.today;
+export let NOW = initialClock.now;
+export let MONTH = TODAY.slice(0, 7);
+export function refreshClock() {
+  const clock = pakistanClock();
+  TODAY = clock.today;
+  NOW = clock.now;
+  MONTH = TODAY.slice(0, 7);
+  return TODAY + "T" + NOW;
+}
 export const date = (d: string) => new Date(d + "T12:00:00Z");
 export const add = (d: string, n: number) =>
   new Date(+date(d) + n * 86400000).toISOString().slice(0, 10);
@@ -177,16 +186,22 @@ export function metrics(db: Database, ps: Person[], ds: string[], visitKind = "A
 }
 export const achievement = (a: number, b: number) =>
   b ? { value: Math.round((a * 100) / b), up: a >= b } : null;
-export const windowOpen = (db: Database, d: string, now = NOW) =>
-  d > TODAY && (d > day(1) || now <= db.cfg.cutoff);
+export const windowOpen = (db: Database, d: string, now = pakistanClock().now) => {
+  const today = pakistanClock().today;
+  return d > today && (d > add(today, 1) || now <= db.cfg.cutoff);
+};
 export const canCancel = (db: Database, role: Role, v: Visit) =>
-  v.date >= TODAY &&
+  v.date >= pakistanClock().today &&
   v.status !== "Completed" &&
   v.status !== "Cancelled" &&
   (isAdmin(role) || (windowOpen(db, v.date) && (v.owner === me(db, role).id || management(role))));
-export const canReport = (db: Database, role: Role, v: Visit) =>
-  v.status !== "Cancelled" &&
-  (isAdmin(role) ? v.date <= TODAY : v.date === TODAY && v.owner === me(db, role).id);
+export const canReport = (db: Database, role: Role, v: Visit) => {
+  const today = pakistanClock().today;
+  return (
+    v.status !== "Cancelled" &&
+    (isAdmin(role) ? v.date <= today : v.date === today && v.owner === me(db, role).id)
+  );
+};
 export const canEditVisit = (db: Database, role: Role, v: Visit) =>
   !v.unplanned && (windowOpen(db, v.date) || canCancel(db, role, v));
 export function visitCustomers(db: Database, role: Role, owner: string, type: string) {

@@ -1,5 +1,6 @@
 export const roles = ["Admin", "National", "Manager", "Salesperson", "Coordinator"] as const;
 export type Role = (typeof roles)[number];
+export const roleLabel = (role: string) => (role === "National" ? "HOD" : role);
 export const pages = {
   dashboard: "Dashboard",
   daily: "Daily Visit Report",
@@ -19,6 +20,7 @@ export const pages = {
 } as const;
 export type Page = keyof typeof pages;
 export interface Person {
+  region?: string;
   id: string;
   name: string;
   role: Role;

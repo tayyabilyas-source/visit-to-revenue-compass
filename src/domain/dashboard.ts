@@ -1,24 +1,29 @@
 import type { Database, Filters, Role, Visit } from "./model";
 import { leadMatch, person, uniq, customer, expected } from "./rules";
+export function visitRevenueSummary(db: Database, visits: Visit[]) {
+  const ids = uniq(visits.map((v) => v.customer));
+  return {
+    potential: ids.reduce((sum, id) => {
+      const c = customer(db, id);
+      return (
+        sum +
+        (c && "amounts" in c
+          ? c.amounts.reduce((s, a) => s + Number(a.total || 0), 0)
+          : Number(c?.total || 0))
+      );
+    }, 0),
+    committed: ids.reduce((sum, id) => sum + expected(db, id), 0),
+  };
+}
 export function activitySummary(db: Database, completed: Visit[]) {
   return uniq(["Acquisition", "Development", "Retention", ...completed.map((v) => v.purpose)]).map(
     (label) => {
-      const visits = completed.filter((v) => v.purpose === label),
-        ids = uniq(visits.map((v) => v.customer));
+      const visits = completed.filter((v) => v.purpose === label);
       return {
         label,
         count: visits.length,
         visits,
-        potential: ids.reduce((sum, id) => {
-          const c = customer(db, id);
-          return (
-            sum +
-            (c && "amounts" in c
-              ? c.amounts.reduce((s, a) => s + Number(a.total || 0), 0)
-              : Number(c?.total || 0))
-          );
-        }, 0),
-        committed: ids.reduce((sum, id) => sum + expected(db, id), 0),
+        ...visitRevenueSummary(db, visits),
       };
     },
   );

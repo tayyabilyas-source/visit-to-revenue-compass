@@ -1,3 +1,4 @@
+import { ReferenceLink } from "./references";
 import { useState, type ReactNode } from "react";
 import {
   BarChart,
@@ -29,7 +30,7 @@ export function ActivitySummary({ visits }: { visits: Visit[] }) {
             headers={["Date", "Customer", "Person", "Purpose", "Status"]}
             rows={records.map((v) => [
               pretty(v.date),
-              customer(db, v.customer)?.name,
+              <ReferenceLink id={v.customer} onNavigate={() => setModal(null)} />,
               who(db, v.owner),
               v.purpose,
               <StatusTag status={v.status} />,

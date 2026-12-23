@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import type { FormValues } from "../../domain/model";
+import { roleLabel } from "../../domain/model";
+import { quickDateRanges } from "../../domain/date-ranges";
 import { achievement, fmt, TODAY, MONTH, day, add, date } from "../../domain/rules";
 
 export function IconButton({
@@ -168,7 +170,7 @@ export function StatusTag({ status }: { status: string }) {
   return (
     <span className={"status-tag " + type}>
       <i />
-      {status}
+      {roleLabel(status)}
     </span>
   );
 }
@@ -273,6 +275,7 @@ export function Field({
   readOnly = false,
   min,
   max,
+  step,
   onChange,
   children,
   wide = false,
@@ -287,6 +290,7 @@ export function Field({
   readOnly?: boolean;
   min?: string | number | undefined;
   max?: string | number | undefined;
+  step?: string | number | undefined;
   onChange?: ((v: string) => void) | undefined;
   children?: ReactNode;
   wide?: boolean;
@@ -332,7 +336,7 @@ export function Field({
             type={type}
             min={min}
             max={max}
-            step={type === "number" ? ".01" : undefined}
+            step={step ?? (type === "number" ? ".01" : undefined)}
           />
         ))}
     </label>
@@ -459,6 +463,8 @@ export function Modal({
   onSubmit,
   large = false,
   description,
+  fullScreen = false,
+  closeOnly = false,
 }: {
   title: string;
   children: ReactNode;
@@ -467,6 +473,8 @@ export function Modal({
   onSubmit?: ((x: FormValues, form: HTMLFormElement) => void | Promise<void>) | undefined;
   large?: boolean;
   description?: string;
+  fullScreen?: boolean;
+  closeOnly?: boolean;
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -474,15 +482,35 @@ export function Modal({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !closeOnly) onClose();
       }}
     >
-      <DialogContent className={"strike-modal " + (large ? "large" : "")}>
+      <DialogContent
+        fullScreen={fullScreen}
+        className={
+          "strike-modal " +
+          (large ? "large " : "") +
+          (fullScreen ? "full-screen-modal " : "") +
+          (closeOnly ? "close-only-modal" : "")
+        }
+        onEscapeKeyDown={(e) => {
+          if (closeOnly) e.preventDefault();
+        }}
+        onPointerDownOutside={(e) => {
+          if (closeOnly) e.preventDefault();
+        }}
+        onInteractOutside={(e) => {
+          if (closeOnly) e.preventDefault();
+        }}
+      >
         <header>
           <div>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
-              {description || "Sample data · Changes last until you reload."}
+              {description ||
+                (import.meta.env["VITE_SHARED_DEMO"] === "true"
+                  ? "Shared demo data · Changes sync across devices."
+                  : "Sample data · Changes last until you reload.")}
             </DialogDescription>
           </div>
           <IconButton label="Close dialog" onClick={onClose}>
@@ -510,9 +538,11 @@ export function Modal({
             {error && <Notice error>{error}</Notice>}
           </div>
           <footer>
-            <button type="button" onClick={onClose}>
-              {submit ? "Cancel" : "Close"}
-            </button>
+            {!closeOnly && (
+              <button type="button" onClick={onClose}>
+                {submit ? "Cancel" : "Close"}
+              </button>
+            )}
             {submit && (
               <button className="primary" type="submit" disabled={busy}>
                 {busy ? "Saving…" : submit}
@@ -566,12 +596,7 @@ export function FilterBar({
   const [open, setOpen] = useState(false),
     [selectedQuick, setSelectedQuick] = useState(""),
     id = useId();
-  const quickRanges = ["Yesterday", "Today", "This Week", "This Month"].map((label, i) => {
-    const from = [day(-1), TODAY, add(TODAY, -((date(TODAY).getUTCDay() + 6) % 7)), MONTH + "-01"][
-      i
-    ]!;
-    return { label, from, to: i === 0 ? day(-1) : i === 2 ? add(from, 6) : TODAY };
-  });
+  const quickRanges = quickDateRanges(TODAY);
   return (
     <div className="filter-container">
       <div className="filter-toolbar">
@@ -587,7 +612,8 @@ export function FilterBar({
                   : range?.month
                     ? selectedQuick
                       ? selectedQuick === label
-                      : label === "This Month" && range.month === MONTH
+                      : ["This Month", "Last Month"].includes(label) &&
+                        range.month === from.slice(0, 7)
                     : selectedQuick === label
               }
               onClick={() => {

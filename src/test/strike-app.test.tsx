@@ -3,7 +3,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { StrikeProvider } from "../components/strike/context";
 import { StrikeApp } from "../components/strike/app";
 import { roles, pages, type Page, type Role } from "../domain/model";
-import { canPage } from "../domain/rules";
+import { canPage, refreshClock } from "../domain/rules";
+import { VisitDetails } from "../components/strike/forms";
+import { freshDatabase } from "../data/repository";
+import { AchievementRing } from "../components/strike/achievement-ring";
 
 // Full-screen DOM interactions need extra time on slower Windows test workers.
 vi.setConfig({ testTimeout: 15_000 });
@@ -24,13 +27,19 @@ vi.mock("@tanstack/react-router", async (importOriginal) => {
     }: {
       children: React.ReactNode;
       to: string;
-      params?: { page: string };
+      params?: { page?: string; leadId?: string; customerId?: string };
       onClick?: () => void;
       className?: string;
     }) => (
       <a
-        href={to === "/$page" ? "/" + params?.page : to}
-        onClick={onClick}
+        href={to
+          .replace("$page", params?.page || "")
+          .replace("$leadId", params?.leadId || "")
+          .replace("$customerId", params?.customerId || "")}
+        onClick={(e) => {
+          e.preventDefault();
+          onClick?.();
+        }}
         className={className}
         {...rest}
       >
@@ -60,6 +69,8 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   navigate.mockReset();
+  vi.setSystemTime(new Date("2026-12-15T10:30:00Z"));
+  refreshClock();
 });
 function app(role: Role, page: Page = "dashboard") {
   const view = render(
@@ -74,6 +85,279 @@ function app(role: Role, page: Page = "dashboard") {
   return view;
 }
 describe("All-role frontend coverage", () => {
+  it("Admin can set a visit target in Operating rules and see it applied on the dashboard", async () => {
+    const view = app("Admin", "settings");
+    fireEvent.click(screen.getByRole("button", { name: "Set visit targets" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Apply to"), { target: { value: "S01" } });
+    expect(within(dialog).getByLabelText("Daily visit target")).toHaveValue(2);
+    fireEvent.change(within(dialog).getByLabelText("Daily visit target"), {
+      target: { value: "4" },
+    });
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Apply visit target" })),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    view.rerender(
+      <StrikeProvider>
+        <StrikeApp page="dashboard" />
+      </StrikeProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Filter your view" }));
+    fireEvent.change(screen.getByLabelText("Person"), { target: { value: "S01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    const summary = screen.getByRole("region", { name: "Visit performance summary" });
+    expect(
+      within(summary)
+        .getByText("Target", { selector: ".stat-label" })
+        .closest(".stat-card")!
+        .querySelector(".stat-value"),
+    ).toHaveTextContent("20");
+  });
+  it.each([
+    [null, "neutral", "100"],
+    [0, "low", "100"],
+    [25, "low", "75"],
+    [50, "progress", "50"],
+    [80, "strong", "20"],
+    [100, "complete", "0"],
+    [140, "complete", "0"],
+  ] as const)(
+    "completion ring represents %s percent with a proportional fill and suitable color",
+    (percentage, tone, offset) => {
+      render(<AchievementRing percentage={percentage} />);
+      const ring = screen.getByRole("img");
+      expect(ring).toHaveClass(tone);
+      expect(ring.style.getPropertyValue("--achievement-fill")).toBe(offset);
+      expect(ring).toHaveAttribute(
+        "aria-label",
+        percentage === null
+          ? "No visit target assigned"
+          : `${percentage}% of visit target completed`,
+      );
+    },
+  );
+  it("HOD dashboard shows company KPIs, expands regional performance, and applies Last Month", () => {
+    app("National");
+    expect(screen.getByRole("combobox", { name: "Role" })).toHaveDisplayValue("HOD");
+    const cards = screen.getByRole("region", { name: "Visit performance summary" });
+    expect(Array.from(cards.querySelectorAll(".stat-label")).map((e) => e.textContent)).toEqual([
+      "Target",
+      "Completed",
+      "TPR",
+      "TCR",
+    ]);
+    const value = (label: string) =>
+      within(cards)
+        .getByText(label, { selector: ".stat-label" })
+        .closest(".stat-card")!
+        .querySelector(".stat-value")!.textContent;
+    expect([value("Target"), value("Completed"), value("TCR")]).toEqual([
+      "30",
+      "16",
+      "PKR 155,000",
+    ]);
+    expect(screen.queryByText("Expected visit revenue")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: /Daily target versus completed visits bar chart/ }),
+    ).toBeInTheDocument();
+    const chartStyles = screen.getByRole("group", { name: "Visit chart style" });
+    fireEvent.click(within(chartStyles).getByRole("button", { name: "Line" }));
+    expect(
+      screen.getByRole("img", { name: "Daily target versus completed visits line chart" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("img", { name: "Daily target versus completed visits bar chart" }),
+    ).not.toBeInTheDocument();
+    expect(within(chartStyles).getByRole("button", { name: "Line" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    fireEvent.click(within(chartStyles).getByRole("button", { name: "Bar" }));
+    expect(
+      screen.getByRole("img", { name: "Daily target versus completed visits bar chart" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Daily visit progress" })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Visit overview" })).queryByRole("button", {
+        name: "Planned",
+      }),
+    ).not.toBeInTheDocument();
+    const coverage = screen.getByRole("region", { name: "Team coverage" });
+    fireEvent.click(within(coverage).getByRole("button", { name: "Expand all" }));
+    expect(within(coverage).getByText("Sample Rep A")).toBeInTheDocument();
+    expect(within(coverage).getByText("60%")).toBeInTheDocument();
+    fireEvent.click(within(coverage).getByRole("button", { name: "Collapse all" }));
+    expect(within(coverage).queryByText("Sample Rep A")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Last Month" }));
+    expect(screen.getByLabelText("From")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Through")).toHaveValue("2026-11-30");
+    expect([value("Completed"), value("TPR"), value("TCR")]).toEqual(["0", "PKR 0", "PKR 0"]);
+    expect(screen.getByRole("button", { name: "Last Month" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+  it("HOD planner contains own summary and plans without filtering the company dashboard", async () => {
+    const view = app("National", "planner");
+    const summary = screen.getByRole("region", { name: "Your visit plan summary" });
+    expect(Array.from(summary.querySelectorAll(".stat-label")).map((e) => e.textContent)).toEqual([
+      "Planned completed",
+      "Unplanned completed",
+      "Missed planned",
+      "Total planned",
+    ]);
+    expect(screen.queryByLabelText("Person")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Add Visit Plan" }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("Select Person")).toHaveValue("N01");
+    expect(within(dialog).getByLabelText("Select Person")).toBeDisabled();
+    fireEvent.change(within(dialog).getByLabelText("Customer Type"), { target: { value: "New" } });
+    fireEvent.change(within(dialog).getByLabelText("Customer"), { target: { value: "SL000001" } });
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Submit Visit Plan" })),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "List" }));
+    const table = screen.getByRole("region", { name: "Records table" });
+    expect(within(table).getByText("Sample HOD")).toBeInTheDocument();
+    expect(within(table).queryByText("Sample Rep A")).not.toBeInTheDocument();
+    view.rerender(
+      <StrikeProvider>
+        <StrikeApp page="dashboard" />
+      </StrikeProvider>,
+    );
+    expect(screen.getByLabelText("Person")).toHaveValue("");
+    expect(screen.getByLabelText("From")).toHaveValue("2026-12-09");
+  });
+  it.each(["Admin", "National"] as Role[])(
+    "%s dashboard switches Visits/Leads and filters all four visit KPIs",
+    (role) => {
+      app(role);
+      const tabs = screen.getByRole("group", { name: "Dashboard module" });
+      expect(tabs.closest(".overview-heading")).toHaveTextContent("Your team, at a glance");
+      expect(within(tabs).getByRole("button", { name: "Visits" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      const cards = screen.getByRole("region", { name: "Visit performance summary" });
+      expect(
+        Array.from(cards.querySelectorAll(".stat-label"))
+          .slice(0, 4)
+          .map((e) => e.textContent),
+      ).toEqual(["Target", "Completed", "TPR", "TCR"]);
+      fireEvent.click(screen.getByRole("button", { name: /Filter your view/ }));
+      fireEvent.change(screen.getByLabelText("Person"), { target: { value: "S01" } });
+      fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+      const value = (label: string) =>
+        within(cards)
+          .getByText(label, { selector: ".stat-label" })
+          .closest(".stat-card")!
+          .querySelector(".stat-value")!.textContent;
+      expect([value("Target"), value("Completed"), value("TPR"), value("TCR")]).toEqual([
+        "10",
+        "6",
+        "PKR 70,000",
+        "PKR 25,000",
+      ]);
+      fireEvent.click(within(tabs).getByRole("button", { name: "Leads" }));
+      expect(screen.getByRole("heading", { name: "Lead performance" })).toBeInTheDocument();
+      expect(screen.getByText("Total TPR", { selector: ".stat-label" })).toBeInTheDocument();
+      expect(screen.queryByRole("group", { name: "Pipeline module" })).not.toBeInTheDocument();
+      fireEvent.click(within(tabs).getByRole("button", { name: "Visits" }));
+      expect(screen.getByRole("region", { name: "Visit performance summary" })).toBeInTheDocument();
+      expect(screen.getByLabelText("Person")).toHaveValue("S01");
+      expect(screen.getByRole("button", { name: "Add Lead" })).toBeInTheDocument();
+    },
+  );
+  it("sales-agent dashboard keeps its own view without HOD module pills", () => {
+    app("Salesperson");
+    expect(screen.queryByRole("group", { name: "Dashboard module" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Your activities" })).toBeInTheDocument();
+  });
+  it("a manager can add today's plan and update status from its calendar popup immediately", async () => {
+    vi.setSystemTime(new Date("2026-12-22T10:50:00Z"));
+    refreshClock();
+    app("Manager", "planner");
+    fireEvent.click(screen.getByRole("button", { name: "Add Visit Plan" }));
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("Visit Date")).toHaveValue("2026-12-22");
+    fireEvent.change(within(dialog).getByLabelText("Customer Type"), { target: { value: "New" } });
+    fireEvent.change(within(dialog).getByLabelText("Customer"), { target: { value: "SL000002" } });
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Submit Visit Plan" })),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sample Prospect B/ }));
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Update Status" })).toBeEnabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update Status" }));
+    dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByLabelText("Actual Time")).toHaveValue("15:50");
+    await act(async () =>
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save Visit Outcome" })),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Sample Prospect B/ }));
+    expect(within(screen.getByRole("dialog")).getByText("Completed")).toBeInTheDocument();
+  });
+  it.each(["National", "Manager", "Salesperson"] as Role[])(
+    "%s has the expanded lead reports and full-screen creation form",
+    (role) => {
+      app(role, "leads");
+      expect(screen.getByText("Total TPR", { selector: ".stat-label" })).toBeInTheDocument();
+      const won = screen.getByText("Total Won", { selector: ".stat-label" }).closest(".stat-card")!;
+      expect(won.querySelector(".stat-value")).toHaveTextContent(
+        role === "Salesperson" ? "1" : "2",
+      );
+      expect(won).toHaveTextContent("Won leads · Current scope");
+      expect(screen.getByRole("heading", { name: "Lead performance" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Add Lead" }));
+      expect(screen.getByRole("dialog")).toHaveClass("full-screen-modal", "close-only-modal");
+    },
+  );
+  it("National pipeline switches between lead reporting and visits", () => {
+    app("National", "leads");
+    const pills = screen.getByRole("group", { name: "Pipeline module" });
+    fireEvent.click(within(pills).getByRole("button", { name: "Visits" }));
+    expect(screen.getByRole("button", { name: "Calendar" })).toBeInTheDocument();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Pipeline module" })).getByRole("button", {
+        name: "Leads",
+      }),
+    );
+    expect(screen.getByRole("heading", { name: "Lead performance" })).toBeInTheDocument();
+  });
+  it("visit details link to the customer and its related lead", () => {
+    const visit = freshDatabase().visits.find((v) => v.customer === "CU1")!,
+      close = vi.fn();
+    render(
+      <StrikeProvider>
+        <VisitDetails visit={visit} onClose={close} />
+      </StrikeProvider>,
+    );
+    expect(screen.getByRole("link", { name: /^View Lead/ })).toHaveAttribute(
+      "href",
+      "/lead/SL000007",
+    );
+    const customer = screen.getByRole("link", { name: "Sample Customer A" });
+    expect(customer).toHaveAttribute("href", "/customer/CU1");
+    fireEvent.click(customer);
+    expect(close).toHaveBeenCalledOnce();
+  });
+  it("standalone customer details deny records outside sales-agent ownership", () => {
+    const v = app("Salesperson");
+    const customer = freshDatabase().customers.find((c) => c.owner === "S03")!;
+    v.rerender(
+      <StrikeProvider>
+        <StrikeApp page="customers" customerId={customer.id} />
+      </StrikeProvider>,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Customer is outside your permitted records",
+    );
+    expect(screen.queryByRole("link", { name: /^View Lead/ })).not.toBeInTheDocument();
+  });
   it.each(roles)(
     "%s can use every permitted page",
     (role) => {
@@ -173,23 +457,37 @@ describe("All-role frontend coverage", () => {
       "A reason is required for a stage change",
     );
   });
-  it("dialog supports Escape and returns focus to its trigger", async () => {
+  it("Add Lead fills the screen and dismisses only with its explicit cross", async () => {
     app("Admin", "leads");
     const add = screen.getByRole("button", { name: "Add Lead" });
     add.focus();
     fireEvent.click(add);
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveClass("full-screen-modal", "close-only-modal");
+    expect(dialog).toHaveClass("inset-0");
+    expect(dialog.className).not.toMatch(/translate-[xy]-|left-\[50%\]|top-\[50%\]|animate-in/);
+    expect(within(dialog).queryByRole("button", { name: "Cancel" })).not.toBeInTheDocument();
     await act(async () => fireEvent.keyDown(dialog, { key: "Escape" }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    await act(async () => fireEvent.pointerDown(document.body));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close dialog" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
-  it("calendar range controls drive shared From and Through fields", () => {
-    app("Salesperson", "planner");
-    expect(screen.getByLabelText("From")).toHaveValue("2026-12-15");
-    fireEvent.click(screen.getByRole("button", { name: "Week" }));
-    expect(screen.getByLabelText("From")).toHaveValue("2026-12-14");
-    expect(screen.getByLabelText("Through")).toHaveValue("2026-12-20");
-  });
+  it.each(["Admin", "National", "Salesperson"] as Role[])(
+    "%s planner opens in Week and calendar controls track the applied range",
+    (role) => {
+      app(role, "planner");
+      expect(screen.getByRole("button", { name: "Week" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.getByLabelText("From")).toHaveValue("2026-12-14");
+      expect(screen.getByLabelText("Through")).toHaveValue("2026-12-20");
+      fireEvent.click(screen.getByRole("button", { name: "Day" }));
+      expect(screen.getByLabelText("From")).toHaveValue("2026-12-15");
+      expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
+      fireEvent.click(screen.getByRole("button", { name: "Week" }));
+      expect(screen.getByLabelText("Through")).toHaveValue("2026-12-20");
+    },
+  );
   it("all record tables have keyboard-focusable scrolling regions", () => {
     app("Admin", "customers");
     expect(screen.getByRole("region", { name: "Records table" })).toHaveAttribute("tabindex", "0");

@@ -8,11 +8,21 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv, type ConfigEnv } from "vite";
+import { demoApiPlugin } from "./server/dev-api";
 
-export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-});
+export default (env: ConfigEnv) => {
+  const staticBuild = env.mode === "static";
+  const local = loadEnv(env.mode, process.cwd(), "");
+  if (!process.env["DATABASE_URL"] && local["DATABASE_URL"])
+    process.env["DATABASE_URL"] = local["DATABASE_URL"];
+  return defineConfig({
+    ...(staticBuild ? { nitro: false } : {}),
+    vite: { plugins: env.command === "serve" ? [demoApiPlugin()] : [] },
+    tanstackStart: {
+      // Keep the existing server build available for Lovable and other deployments.
+      server: { entry: "server" },
+      ...(staticBuild ? { spa: { enabled: true, prerender: { outputPath: "/index.html" } } } : {}),
+    },
+  })(env);
+};

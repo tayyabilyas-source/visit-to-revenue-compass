@@ -1,8 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { freshDatabase } from "../data/repository";
-import { dashboardBreakdowns, dashboardLeads, distribution, activitySummary } from "./dashboard";
+import {
+  dashboardBreakdowns,
+  dashboardLeads,
+  distribution,
+  activitySummary,
+  visitRevenueSummary,
+} from "./dashboard";
 import { days, metrics, staffScope } from "./rules";
 describe("Filtered dashboard distributions", () => {
+  it("visit revenue counts a customer once across dates and activity types", () => {
+    const db = freshDatabase(),
+      v = { ...db.visits[0]!, customer: "CU1", purpose: "Acquisition", status: "Completed" };
+    expect(
+      visitRevenueSummary(db, [
+        v,
+        { ...v, id: v.id + 1, date: "2026-12-15", purpose: "Retention" },
+      ]),
+    ).toEqual({ potential: 30000, committed: 10000 });
+    expect(visitRevenueSummary(db, [])).toEqual({ potential: 0, committed: 0 });
+    const lead = db.leads.find((l) => l.id === "SL000001")!;
+    expect(visitRevenueSummary(db, [{ ...v, customer: lead.id }])).toEqual({
+      potential: 10000,
+      committed: 5000,
+    });
+  });
   it("activity counts retain repeated visits while potential and committed revenue count each customer once", () => {
     const db = freshDatabase(),
       v = { ...db.visits[0]!, customer: "CU1", purpose: "Development", status: "Completed" };

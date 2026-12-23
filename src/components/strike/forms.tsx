@@ -1,4 +1,6 @@
 import { LeadProfileFields } from "./lead-profile-fields";
+import { ReferenceLink, RelatedLeadLinks } from "./references";
+import { weekDateRange } from "../../domain/date-ranges";
 import { useState } from "react";
 import { MapPin, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -39,17 +41,19 @@ export function VisitForm({
   prefillDate?: string | undefined;
   onClose: () => void;
 }) {
-  const { db, repo, role, setFilters } = useStrike(),
+  const { db, repo, role, setFilters, setPlannerFilters } = useStrike(),
     v = db.visits.find((v) => v.id === visitId),
     l = db.leads.find((l) => l.id === leadId),
     linked = l && db.customers.find((c) => c.master && c.id === l.customer);
   const defaultOwner =
+    (role === "National" ? me(db, role).id : "") ||
     v?.owner ||
     linked?.owner ||
     l?.owner ||
     (reps(db, role).some((p) => p.id === me(db, role).id)
       ? me(db, role).id
       : reps(db, role)[0]?.id || "");
+  const [formClock] = useState(() => ({ today: TODAY, now: NOW }));
   const [owner, setOwner] = useState(defaultOwner),
     [type, setType] = useState(v?.type || (l && !linked ? "New" : "Existing")),
     [cid, setCid] = useState(v?.customer || linked?.id || l?.id || ""),
@@ -77,7 +81,11 @@ export function VisitForm({
       onSubmit={(x) => {
         const values: FormValues = { ...x, owner, customer: cid, type };
         const msg = repo.saveVisit(role, values, visitId, outcome);
-        if (!outcome) setFilters({ from: values["date"]!, to: values["date"]!, person: owner });
+        if (!outcome)
+          (role === "National" ? setPlannerFilters : setFilters)({
+            ...weekDateRange(values["date"]!),
+            person: owner,
+          });
         toast.success(msg);
         onClose();
       }}
@@ -86,8 +94,10 @@ export function VisitForm({
         name="owner"
         label="Select Person"
         value={owner}
-        options={choices(reps(db, role))}
-        disabled={outcome || !!edit}
+        options={choices(
+          reps(db, role).filter((p) => role !== "National" || p.id === me(db, role).id),
+        )}
+        disabled={outcome || !!edit || role === "National"}
         onChange={(s) => {
           setOwner(s);
           setCid("");
@@ -139,15 +149,16 @@ export function VisitForm({
       <Field
         name="date"
         label={outcome ? "Actual Date" : "Visit Date"}
-        value={v?.date || (outcome ? TODAY : prefillDate || day(windowOpen(db, day(1)) ? 1 : 2))}
+        value={v?.date || prefillDate || formClock.today}
         type="date"
         readOnly={!!edit || outcome}
         required
+        min={outcome ? undefined : TODAY}
       />
       <Field
         name="time"
         label={outcome ? "Actual Time" : "Planned Time"}
-        value={outcome ? v?.actual || NOW : v?.time || "09:00"}
+        value={outcome ? v?.actual || formClock.now : v?.time || "09:00"}
         type="time"
         required
       />
@@ -191,7 +202,9 @@ export function VisitForm({
           </>
         ) : (
           <Notice>
-            Saving submits the plan. Changes close at {db.cfg.cutoff} PKT on the previous day.
+            Today’s plans can be updated immediately after saving. Future-plan changes close at{" "}
+            {db.cfg.cutoff} PKT on the previous day. Only the owner can record attendance; Admin can
+            correct past dates.
           </Notice>
         )}
       </div>
@@ -258,6 +271,8 @@ export function LeadForm({
   return (
     <Modal
       large
+      fullScreen={!old}
+      closeOnly={!old}
       title={
         mode === "won"
           ? "Mark Won"
@@ -405,6 +420,7 @@ export function CorrespondenceForm({
     l = db.leads.find((l) => l.id === leadId)!;
   const [files, setFiles] = useState<File[]>([]),
     [channel, setChannel] = useState("Call");
+  const [formClock] = useState(() => ({ today: TODAY, now: NOW }));
   return (
     <Modal
       large
@@ -432,8 +448,8 @@ export function CorrespondenceForm({
             onChange={setChannel}
             options={["Call", "Email", "WhatsApp", "Physical Visit"]}
           />
-          <Field name="date" label="Date" value={TODAY} type="date" required />
-          <Field name="time" label="Time" value={NOW} type="time" required />
+          <Field name="date" label="Date" value={formClock.today} type="date" required />
+          <Field name="time" label="Time" value={formClock.now} type="time" required />
           <Field name="contact" label="Contact Person" value={l.contact} />
           <Field name="subject" label="Subject" />
           <Field name="outcome" label="Outcome" value="Discussion Held" />
@@ -574,11 +590,7 @@ export function VisitDetails({ visit, onClose }: { visit: Visit; onClose: () => 
       <div className="wide">
         <InfoGrid
           rows={[
-            [
-              "Customer",
-              db.customers.find((c) => c.id === visit.customer)?.name ||
-                db.leads.find((l) => l.id === visit.customer)?.name,
-            ],
+            ["Customer", <ReferenceLink id={visit.customer} onNavigate={onClose} />],
             ["Person", who(db, visit.owner)],
             ["Visit Date", visit.date],
             ["Planned Time", visit.unplanned ? "Unplanned" : visit.time],
@@ -590,6 +602,7 @@ export function VisitDetails({ visit, onClose }: { visit: Visit; onClose: () => 
             ["Remarks", visit.outRemarks || visit.remarks],
           ]}
         />
+        <RelatedLeadLinks id={visit.customer} onNavigate={onClose} />
       </div>
     </Modal>
   );

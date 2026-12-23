@@ -1,6 +1,6 @@
-import type { Database, Lead, LeadFilters } from "./model";
+import type { Database, Lead, LeadFilters, Role } from "./model";
 import { amount, uniq, TODAY, NOW, days, add, date, staffScope, metrics, team } from "./rules";
-export function analyticsVisits(db: Database, f: Partial<LeadFilters>) {
+export function analyticsVisits(db: Database, f: Partial<LeadFilters>, role: Role = "Admin") {
   const month = f.month || TODAY.slice(0, 7),
     end = date(month + "-01");
   end.setUTCMonth(end.getUTCMonth() + 1);
@@ -11,7 +11,7 @@ export function analyticsVisits(db: Database, f: Partial<LeadFilters>) {
     branch: f.branch,
     person: f.person,
   };
-  const ps = staffScope(db, "Admin", filters).filter(
+  const ps = staffScope(db, role, filters).filter(
     (p) =>
       [f.regionalManager, f.salesManager, f.branchManager].every(
         (id) => !id || team(db, id).includes(p.id),

@@ -1,0 +1,22 @@
+[build]
+  command = "npm run build:static"
+  publish = "dist/client"
+
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_SHARED_DEMO = "true"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["server/certs/supabase-ca.crt"]
+
+[[redirects]]
+  from = "/api/demo"
+  to = "/.netlify/functions/demo-data"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
