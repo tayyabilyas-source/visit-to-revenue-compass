@@ -76,6 +76,7 @@ export function prepareTemplate(doc: Document, record: DigitalCrf, locked: boole
 
 export async function generateCrfPdf(doc: Document, id: string) {
   const { jsPDF } = await import("jspdf");
+  const maxBytes = 2 * 1024 * 1024;
   await doc.fonts.ready;
   await Promise.all(Array.from(doc.images).map((image) => image.decode().catch(() => {})));
   // Wait for the print document to load before asking the renderer to clone it.
@@ -104,20 +105,44 @@ export async function generateCrfPdf(doc: Document, id: string) {
     await target.fonts.ready;
     await Promise.all(Array.from(target.images).map((image) => image.decode().catch(() => {})));
     preparePdfFields(doc, target);
-    const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const pages = target.querySelectorAll<HTMLElement>(".pg");
     if (!pages.length) throw new Error("CRF print pages are missing. Reopen your draft and retry.");
-    for (const [index, page] of Array.from(pages).entries()) {
-      const canvas = await renderPdfPage(page);
-      if (index) pdf.addPage();
-      // Render near print resolution and keep JPEG compression moderate so small
-      // labels, table rules, and form values remain legible in the saved PDF.
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.9), "JPEG", 0, 0, 210, 297);
-      pdf.setFontSize(6);
-      pdf.setTextColor(110);
-      pdf.text(id, 10, 295);
+    const canvases: HTMLCanvasElement[] = [];
+    for (const page of Array.from(pages)) canvases.push(await renderPdfPage(page));
+    // Try the clearest print render first, lowering compression/resolution only
+    // as needed to keep both local saves and shared uploads within the 2 MiB cap.
+    const presets: [number, number][] = [
+      [1, 0.9],
+      [1, 0.84],
+      [1, 0.78],
+      [0.85, 0.84],
+      [0.85, 0.76],
+      [0.7, 0.82],
+      [0.7, 0.72],
+      [0.55, 0.78],
+      [0.55, 0.68],
+      [0.42, 0.62],
+    ];
+    for (const [scale, quality] of presets) {
+      const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+      for (const [index, source] of canvases.entries()) {
+        const canvas = scale === 1 ? source : scaleCanvas(source, scale);
+        if (index) pdf.addPage();
+        pdf.addImage(canvas.toDataURL("image/jpeg", quality), "JPEG", 0, 0, 210, 297);
+        pdf.setFontSize(6);
+        pdf.setTextColor(110);
+        pdf.text(id, 10, 295);
+        if (canvas !== source) {
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+      }
+      const blob = pdf.output("blob");
+      if (blob.size <= maxBytes) return new File([blob], `${id}.pdf`, { type: "application/pdf" });
     }
-    return new File([pdf.output("blob")], `${id}.pdf`, { type: "application/pdf" });
+    throw new Error(
+      "Could not reduce the generated PDF below 2 MB. Shorten the form values and retry.",
+    );
   } finally {
     capture.remove();
   }
@@ -173,6 +198,18 @@ async function renderPdfPage(page: HTMLElement) {
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+function scaleCanvas(source: HTMLCanvasElement, scale: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("This browser cannot compress the CRF print pages");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
