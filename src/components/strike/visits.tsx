@@ -127,9 +127,11 @@ export function OrgFields({
 export function CommonFilters({
   children,
   personal = false,
+  rangeUnderButton = false,
 }: {
   children?: ReactNode;
   personal?: boolean;
+  rangeUnderButton?: boolean;
 }) {
   const context = useStrike();
   const { run, db, role } = context;
@@ -149,49 +151,29 @@ export function CommonFilters({
           });
         }}
         onReset={() => setFilters(defaultFilters())}
+        rangeUnderButton={rangeUnderButton}
       >
         <Field name="from" label="From" value={filters.from} type="date" required />
         <Field name="to" label="Through" value={filters.to} type="date" required />
         {!personal && <OrgFields values={filters} designation />}
         {children}
       </FilterBar>
-      <div className="applied-range">
-        <span className="range-caption">
-          <CalendarDays size={13} />
-          {pretty(filters.from)} — {pretty(filters.to)}
-        </span>
-      </div>
+      {!rangeUnderButton && (
+        <div className="applied-range">
+          <span className="range-caption">
+            <CalendarDays size={13} />
+            {pretty(filters.from)} — {pretty(filters.to)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
 export function Dashboard() {
-  const { role } = useStrike();
-  const [view, setView] = useState("Visits");
+  const { role, dashboardView } = useStrike();
   const executive = role === "Admin" || role === "National";
   return (
-    <>
-      <div className="overview-greeting">
-        <div className="overview-heading">
-          <span className="overview-label">
-            <span className="live-dot" /> Your team, at a glance
-          </span>
-          {executive && (
-            <Segmented
-              options={["Visits", "Leads"]}
-              value={view}
-              onChange={setView}
-              label="Dashboard module"
-            />
-          )}
-        </div>
-        <span>
-          <time dateTime={`${TODAY}T${NOW}:00+05:00`}>
-            {pretty(TODAY)} · {NOW} PKT
-          </time>
-        </span>
-      </div>
-      {executive && view === "Leads" ? <SalesLeads dashboard /> : <VisitDashboard />}
-    </>
+    <>{executive && dashboardView === "Leads" ? <SalesLeads dashboard /> : <VisitDashboard />}</>
   );
 }
 function VisitDashboard() {
@@ -328,13 +310,13 @@ function VisitDashboard() {
     todayCount = stats[3]!.length;
   return (
     <>
-      <CommonFilters />
+      <CommonFilters rangeUnderButton />
       <div className="section-heading">
         <h2>
           Sales visit performance{" "}
           <span className="section-kicker">Every visit moves business forward.</span>
         </h2>
-        <span className="muted">Physical visits · PKR</span>
+        <span className="muted">Physical visits</span>
       </div>
       <div
         className={"stats-grid" + (executive ? " executive-visit-stats" : "")}
@@ -505,7 +487,7 @@ export function DailyReport() {
           options={[["All", "All visits"], "Planned", "Unplanned"]}
         />
       </CommonFilters>
-      <section className="card">
+      <section className="card daily-report-card">
         <div className="section-heading">
           <div>
             <span className="eyebrow">TEAM ACTIVITY</span>
@@ -532,7 +514,7 @@ export function DailyReport() {
           label="Search hierarchy"
           placeholder="Search member, branch, designation or active / inactive…"
         />
-        <p className="table-caption">
+        <p className="table-caption daily-caption">
           {visible.length} visible rows · {visitKind === "All" ? "All" : visitKind} physical visits
           · Expected Revenue PKR
         </p>
@@ -554,16 +536,21 @@ export function DailyReport() {
                       " · " +
                       date(d).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" }),
                   ),
-                ].map((d) => (
-                  <th key={d} colSpan={4}>
+                ].map((d, i) => (
+                  <th key={d} className={`daily-group-header group-${i % 2}`} colSpan={4}>
                     {d}
                   </th>
                 ))}
               </tr>
               <tr>
                 {[null, ...dates].flatMap((_, i) =>
-                  ["Target", "Completed", "Achievement %", "Expected Revenue"].map((h) => (
-                    <th key={i + h}>{h}</th>
+                  ["Target", "Completed", "Achievement %", "Expected Revenue"].map((h, j) => (
+                    <th
+                      key={i + h}
+                      className={j === 0 ? `daily-subgroup-start group-${i % 2}` : undefined}
+                    >
+                      {h}
+                    </th>
                   )),
                 )}
               </tr>
@@ -598,7 +585,10 @@ export function DailyReport() {
                     )}
                   </td>
                   {record(r).map((v, i) => (
-                    <td key={i}>
+                    <td
+                      key={i}
+                      className={`${i % 4 === 0 ? "daily-subgroup-start " : ""}group-${Math.floor(i / 4) % 2}`}
+                    >
                       {i % 4 === 2 && typeof v === "number" ? (
                         <Achievement actual={v} base={1} />
                       ) : typeof v === "number" ? (
@@ -614,14 +604,20 @@ export function DailyReport() {
           </table>
         </div>
         {!visible.length && <EmptyState title="No matching members" />}
-        <p className="table-caption">
+        <p className="table-caption daily-caption">
           ↑ At least 100% · ↓ Below target · — Zero target. Scroll across for working days.
         </p>
       </section>
     </>
   );
 }
-export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
+export function VisitPlanner({
+  view,
+  onViewChange,
+}: {
+  view: string;
+  onViewChange: (view: string) => void;
+}) {
   const context = useStrike();
   const { db, role, repo, run } = context;
   const personal = role === "National";
@@ -632,8 +628,7 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
     staffScope(db, role, { from: filters.from, to: filters.to, person: me(db, role).id }),
     days(filters.from, filters.to),
   );
-  const [view, setView] = useState("Calendar"),
-    [query, setQuery] = useState(""),
+  const [query, setQuery] = useState(""),
     [selected, setSelected] = useState<Visit | null>(null),
     [modal, setModal] = useState<ReactNode>(null),
     close = () => setModal(null);
@@ -730,7 +725,7 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
   const completed = list.filter((v) => v.status === "Completed").length;
   return (
     <>
-      <CommonFilters personal={personal} />
+      <CommonFilters personal={personal} rangeUnderButton />
       {personal && (
         <section className="personal-plan-summary" aria-label="Your visit plan summary">
           <div className="section-heading">
@@ -756,7 +751,7 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
         </section>
       )}
       <div className="planner-top">
-        <Segmented options={["Calendar", "List"]} value={view} onChange={setView} />
+        <Segmented options={["Calendar", "List"]} value={view} onChange={onViewChange} />
         <div className="actions">
           <SearchField value={query} onChange={setQuery} placeholder="Search visits…" />
           {view === "Calendar" && (
@@ -772,27 +767,80 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
       </div>
       {view === "List" ? (
         <section className="card">
-          <div className="section-heading">
+          <div className="section-heading planner-list-heading">
             <h2>
               Visit plans <span className="count-badge">{list.length}</span>
             </h2>
             {reps(db, role).some((p) => p.id === me(db, role).id) && (
-              <button onClick={() => setModal(<VisitForm outcome onClose={close} />)}>
+              <button
+                className="planner-record-unplanned"
+                onClick={() => setModal(<VisitForm outcome onClose={close} />)}
+              >
                 Record Unplanned Visit
               </button>
             )}
           </div>
-          <DataTable
+          <div className="visit-mobile-cards">
+            {list.map((v) => (
+              <article className="visit-mobile-card" key={v.id}>
+                <div className="visit-mobile-card-heading">
+                  <div className="visit-mobile-customer">
+                    <strong>
+                      <ReferenceLink id={v.customer} />
+                    </strong>
+                    <small>
+                      {"account" in (customer(db, v.customer) || {})
+                        ? (customer(db, v.customer) as { account: string }).account
+                        : "No Account Yet"}
+                    </small>
+                  </div>
+                  <StatusTag status={v.status} />
+                </div>
+                <div className="visit-mobile-meta">
+                  <div>
+                    <span>Visit</span>
+                    <strong>{pretty(v.date)}</strong>
+                    <small>
+                      {v.time} · {v.mode}
+                    </small>
+                  </div>
+                  <div>
+                    <span>Person</span>
+                    <strong>{who(db, v.owner)}</strong>
+                  </div>
+                  <div>
+                    <span>Type</span>
+                    <strong>{v.type}</strong>
+                    <small>{v.purpose}</small>
+                  </div>
+                </div>
+                <div className="visit-mobile-actions">
+                  <button onClick={() => act(v, "view")}>
+                    <Eye size={13} /> View
+                  </button>
+                  <button disabled={!canEditVisit(db, role, v)} onClick={() => act(v, "edit")}>
+                    <Pencil size={13} /> Edit
+                  </button>
+                  <button disabled={!canReport(db, role, v)} onClick={() => act(v, "outcome")}>
+                    <Check size={13} /> Done
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="visit-list-table">
+            <DataTable
             headers={[
-              "Actions",
               "Visit",
               "Person",
               "Customer",
               "Type & Purpose",
               "Status",
               "Remarks",
+              "Actions",
             ]}
-            rows={list.map((v) => [
+            rows={list.map((v) => {
+              const cells = [
               <div className="actions">
                 <IconButton label="View Details" onClick={() => act(v, "view")}>
                   <Eye size={15} />
@@ -844,8 +892,11 @@ export function VisitPlanner({ onAdd }: { onAdd?: () => void }) {
                 <small>{v.cancel || v.reason}</small>
               </>,
               v.outRemarks || v.remarks || "—",
-            ])}
-          />
+              ];
+              return [...cells.slice(1), cells[0]];
+            })}
+            />
+          </div>
         </section>
       ) : (
         <div className="planner-layout">

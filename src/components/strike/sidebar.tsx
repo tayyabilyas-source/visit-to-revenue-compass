@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   LogOut,
   UserRound,
+  FileText,
 } from "lucide-react";
 import { pages, roleLabel, type Page } from "../../domain/model";
 import { canPage, me } from "../../domain/rules";
@@ -26,6 +27,8 @@ const icons = {
   daily: ClipboardList,
   planner: CalendarDays,
   leads: Users,
+  crf: FileText,
+  "crf-archive": FileText,
   acquisition: TrendingUp,
   revenue: Wallet,
   attendance: CalendarDays,
@@ -66,7 +69,7 @@ export function Sidebar({
       </div>
       <nav aria-label="Sidebar navigation">
         {(Object.keys(pages) as Page[])
-          .filter((p) => canPage(role, p))
+          .filter((p) => p !== "crf-archive" && canPage(role, p))
           .map((p, i) => {
             const Icon = icons[p];
             return (

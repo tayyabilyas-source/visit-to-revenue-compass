@@ -6,6 +6,8 @@ export const pages = {
   daily: "Daily Visit Report",
   planner: "Visit Planner",
   leads: "Sales Leads",
+  crf: "Digital CRF",
+  "crf-archive": "Archived CRFs",
   acquisition: "Acquisition Revenue",
   revenue: "Revenue",
   attendance: "Team Attendance",
@@ -168,6 +170,7 @@ export interface LeadFilters {
   query?: string | undefined;
 }
 export interface Database {
+  crfs?: DigitalCrf[];
   staff: Person[];
   customers: Customer[];
   leads: Lead[];
@@ -200,3 +203,23 @@ export interface Database {
   migrated: boolean;
 }
 export type FormValues = Record<string, string>;
+export interface CrfDocument {
+  id: string;
+  category: "Undertaking" | "NTN" | "IBAN Details" | "Other" | "Signed CRF";
+  name: string;
+  file: File;
+  addedAt: string;
+}
+export interface DigitalCrf {
+  archivedAt?: string;
+  id: string;
+  owner: string;
+  reference?: string;
+  title: string;
+  values: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+  savedAt?: string;
+  generatedPdf?: File;
+  documents: CrfDocument[];
+}

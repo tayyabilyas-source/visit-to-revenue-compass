@@ -10,12 +10,13 @@ import {
   X,
   SlidersHorizontal,
   Inbox,
+  CalendarDays,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "../ui/dialog";
 import type { FormValues } from "../../domain/model";
 import { roleLabel } from "../../domain/model";
 import { quickDateRanges } from "../../domain/date-ranges";
-import { achievement, fmt, TODAY, MONTH, day, add, date } from "../../domain/rules";
+import { achievement, fmt, TODAY, MONTH, day, add, date, pretty } from "../../domain/rules";
 
 export function IconButton({
   label,
@@ -44,18 +45,27 @@ export function IconButton({
 export function PageHeader({
   title,
   description,
+  descriptionClassName,
+  eyebrow = "M&P · CORPORATE BUSINESS",
+  titleAddon,
   children,
 }: {
   title: string;
   description: string;
+  descriptionClassName?: string | undefined;
+  eyebrow?: string | null | undefined;
+  titleAddon?: ReactNode | undefined;
   children?: ReactNode;
 }) {
   return (
     <div className="page-header">
       <div>
-        <div className="eyebrow">M&P · CORPORATE BUSINESS</div>
-        <h1>{title}</h1>
-        {description && <p>{description}</p>}
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <div className="page-title-line">
+          <h1>{title}</h1>
+          {titleAddon}
+        </div>
+        {description && <p className={descriptionClassName}>{description}</p>}
       </div>
       <div className="actions">{children}</div>
     </div>
@@ -465,6 +475,7 @@ export function Modal({
   description,
   fullScreen = false,
   closeOnly = false,
+  className = "",
 }: {
   title: string;
   children: ReactNode;
@@ -475,6 +486,7 @@ export function Modal({
   description?: string;
   fullScreen?: boolean;
   closeOnly?: boolean;
+  className?: string;
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -489,6 +501,8 @@ export function Modal({
         fullScreen={fullScreen}
         className={
           "strike-modal " +
+          className +
+          " " +
           (large ? "large " : "") +
           (fullScreen ? "full-screen-modal " : "") +
           (closeOnly ? "close-only-modal" : "")
@@ -585,6 +599,7 @@ export function FilterBar({
   onReset,
   onQuickRange,
   range,
+  rangeUnderButton = false,
 }: {
   children: ReactNode;
   onApply: (x: FormValues) => void;
@@ -592,6 +607,7 @@ export function FilterBar({
   onQuickRange?: ((from: string, to: string) => void) | undefined;
   range?:
     { from?: string | undefined; to?: string | undefined; month?: string | undefined } | undefined;
+  rangeUnderButton?: boolean;
 }) {
   const [open, setOpen] = useState(false),
     [selectedQuick, setSelectedQuick] = useState(""),
@@ -640,6 +656,14 @@ export function FilterBar({
             {open ? "−" : "+"}
           </span>
         </button>
+        {rangeUnderButton && range?.from && range.to && (
+          <div className="applied-range">
+            <span className="range-caption">
+              <CalendarDays size={13} />
+              {pretty(range.from)} — {pretty(range.to)}
+            </span>
+          </div>
+        )}
       </div>
       <form
         id={id}

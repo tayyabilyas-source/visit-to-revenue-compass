@@ -1,4 +1,5 @@
 import sample from "./sample.json";
+import { crfUniqueId } from "../domain/crf";
 import type {
   Database,
   Role,
@@ -9,6 +10,8 @@ import type {
   Absence,
   Person,
   Customer,
+  DigitalCrf,
+  CrfDocument,
 } from "../domain/model";
 import {
   canWrite,
@@ -92,6 +95,88 @@ export class Repository {
   private nextId() {
     must(this.uid < this.idEnd, "Reload shared data before creating more records");
     return ++this.uid;
+  }
+  createCrf(role: Role, reference?: string) {
+    const source = reference ? this.crfFor(role, reference) : undefined;
+    const now = new Date().toISOString();
+    const record: DigitalCrf = {
+      id: "CRF-" + crfUniqueId(),
+      owner: me(this.db, role).id,
+      title: source?.title || "Untitled customer",
+      values: { ...source?.values },
+      createdAt: now,
+      updatedAt: now,
+      documents: [],
+      ...(source ? { reference: source.id } : {}),
+    };
+    this.db.crfs = [...(this.db.crfs || []), record];
+    this.changed();
+    return record.id;
+  }
+  private crfFor(role: Role, id: string) {
+    const record = this.db.crfs?.find((r) => r.id === id);
+    must(record && (isAdmin(role) || record.owner === me(this.db, role).id), "CRF unavailable");
+    return record;
+  }
+  updateCrf(role: Role, id: string, values: Record<string, string>) {
+    const record = this.crfFor(role, id);
+    must(!record.archivedAt, "Unarchive this CRF before editing");
+    must(!record.savedAt, "Saved CRFs are locked. Create a new CRF from reference.");
+    record.values = { ...values };
+    record.title = values["client_name"]?.trim() || "Untitled customer";
+    record.updatedAt = new Date().toISOString();
+    this.changed();
+  }
+  saveCrf(role: Role, id: string, values: Record<string, string>, pdf: File) {
+    const record = this.crfFor(role, id);
+    must(!record.archivedAt, "Unarchive this CRF before saving");
+    must(!record.savedAt, "This CRF is already locked");
+    for (const key of ["client_name", "contact_person", "contact_no", "email", "address1", "city"])
+      must(values[key]?.trim(), "Complete customer and contact details before saving");
+    must(
+      pdf.type === "application/pdf" && pdf.size > 0 && pdf.size <= 2097152,
+      "Generated PDF must be at most 2 MB",
+    );
+    record.values = { ...values };
+    record.title = values["client_name"]!.trim();
+    record.generatedPdf = pdf;
+    record.savedAt = record.updatedAt = new Date().toISOString();
+    this.changed();
+  }
+  addCrfDocument(role: Role, id: string, doc: CrfDocument) {
+    const record = this.crfFor(role, id);
+    must(!record.archivedAt, "Unarchive this CRF before adding documents");
+    must(record.savedAt && record.generatedPdf, "Save and lock this CRF first");
+    must(
+      doc.name.trim() && doc.file.size > 0 && doc.file.size <= 2097152,
+      "Document name required; maximum file size is 2 MB",
+    );
+    must(
+      ["application/pdf", "image/jpeg", "image/png"].includes(doc.file.type),
+      "Upload a PDF, JPG or PNG",
+    );
+    if (doc.category === "Signed CRF") {
+      must(doc.file.type === "application/pdf", "Customer-signed CRF must be a PDF");
+      must(
+        !record.documents.some((d) => d.category === "Signed CRF"),
+        "Signed CRF already uploaded",
+      );
+    }
+    record.documents = [...record.documents, doc];
+    record.updatedAt = new Date().toISOString();
+    this.changed();
+  }
+  archiveCrf(role: Role, id: string, archived: boolean) {
+    const record = this.crfFor(role, id);
+    if (archived) {
+      must(
+        !record.savedAt || record.documents.some((d) => d.category === "Signed CRF"),
+        "Awaiting-signature CRFs must stay in the active library",
+      );
+      record.archivedAt = new Date().toISOString();
+    } else delete record.archivedAt;
+    record.updatedAt = new Date().toISOString();
+    this.changed();
   }
   reset() {
     must(!this.sharedChanged, "Shared demo data cannot be reset from this browser");
@@ -361,6 +446,10 @@ export class Repository {
     must(
       d >= TODAY,
       "Visit plans must be for today or a future date; past-date plans are not allowed",
+    );
+    must(
+      d !== TODAY || x["time"]! >= NOW,
+      "Visit plans for today must use the current time or a later time",
     );
     must(
       d === TODAY || windowOpen(this.db, d),

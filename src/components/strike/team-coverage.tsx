@@ -20,6 +20,8 @@ export function TeamCoverage({ people, dates }: { people: Person[]; dates: strin
     });
   const allIds = (rows: CoverageNode[]): string[] =>
     rows.flatMap((n) => (n.children.length ? [n.id, ...allIds(n.children)] : []));
+  const expandableIds = allIds(nodes);
+  const allExpanded = expandableIds.length > 0 && expandableIds.every((id) => expanded.has(id));
   function rows(items: CoverageNode[]) {
     return (
       <ul className="coverage-nodes">
@@ -83,8 +85,12 @@ export function TeamCoverage({ people, dates }: { people: Person[]; dates: strin
           <option>Lowest first</option>
           <option>Highest first</option>
         </select>
-        <button onClick={() => setExpanded(new Set(allIds(nodes)))}>Expand all</button>
-        <button onClick={() => setExpanded(new Set())}>Collapse all</button>
+        <button
+          aria-label={allExpanded ? "Collapse all" : "Expand all"}
+          onClick={() => setExpanded(allExpanded ? new Set() : new Set(expandableIds))}
+        >
+          {allExpanded ? "Collapse" : "Expand"}
+        </button>
       </div>
       <div className="coverage-columns">
         <span>Region / zone / user</span>
@@ -93,7 +99,7 @@ export function TeamCoverage({ people, dates }: { people: Person[]; dates: strin
       </div>
       {nodes.length ? rows(nodes) : <EmptyState title="No matching team members" />}
       <p className="coverage-note">
-        Completed / target in each circle. “Area” indicates an unassigned region. — means no target.
+        Completed / target in each circle.
       </p>
     </section>
   );

@@ -2,7 +2,7 @@ import { LeadProfileFields } from "./lead-profile-fields";
 import { ReferenceLink, RelatedLeadLinks } from "./references";
 import { weekDateRange } from "../../domain/date-ranges";
 import { useState } from "react";
-import { MapPin, AlertCircle } from "lucide-react";
+import { Check, ChevronDown, MapPin, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Lead, Visit, ProductAmount, FormValues } from "../../domain/model";
 import {
@@ -26,6 +26,15 @@ import {
 } from "../../domain/rules";
 import { useStrike } from "./context";
 import { Field, Modal, Notice, DataTable, InfoGrid } from "./ui";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "../ui/command";
 export const choices = (a: { id: string; name: string }[]): [string, string][] =>
   a.map((p) => [p.id, p.name + " · " + p.id]);
 export function VisitForm({
@@ -56,14 +65,23 @@ export function VisitForm({
   const [formClock] = useState(() => ({ today: TODAY, now: NOW }));
   const [owner, setOwner] = useState(defaultOwner),
     [type, setType] = useState(v?.type || (l && !linked ? "New" : "Existing")),
+    [mode, setMode] = useState(v?.mode || "Physical"),
     [cid, setCid] = useState(v?.customer || linked?.id || l?.id || ""),
     [status, setStatus] = useState(
       v?.status === "Not Completed" ? "Could Not Complete" : "Completed",
     ),
     [captured, setCaptured] = useState(false);
+  const [customerOpen, setCustomerOpen] = useState(false);
   const fixed = outcome && v,
     unplanned = outcome && (!v || v.unplanned),
     edit = v && v.status !== "Cancelled",
+    planDate = v?.date || prefillDate || formClock.today,
+    plannedTime =
+      v?.time && (planDate !== formClock.today || v.time >= formClock.now)
+        ? v.time
+        : planDate === formClock.today
+          ? formClock.now
+          : "09:00",
     title = outcome
       ? unplanned
         ? "Record Unplanned Visit"
@@ -75,7 +93,9 @@ export function VisitForm({
           : "Add Visit Plan";
   return (
     <Modal
+      className={!outcome ? "visit-plan-modal" : ""}
       title={title}
+      {...(!outcome ? { description: "Plan a visit and it will appear on your schedule." } : {})}
       onClose={onClose}
       submit={outcome ? "Save Visit Outcome" : edit ? "Save Visit Plan" : "Submit Visit Plan"}
       onSubmit={(x) => {
@@ -92,7 +112,7 @@ export function VisitForm({
     >
       <Field
         name="owner"
-        label="Select Person"
+        label="Person"
         value={owner}
         options={choices(
           reps(db, role).filter((p) => role !== "National" || p.id === me(db, role).id),
@@ -111,56 +131,116 @@ export function VisitForm({
         </div>
       ) : (
         <>
-          <Field
-            name="type"
-            label="Customer Type"
-            value={type}
-            options={Object.keys(db.types)}
-            onChange={(s) => {
-              setType(s);
-              setCid("");
-            }}
-          />
+          <Field name="type" label="Customer Type">
+            <input type="hidden" name="type" value={type} />
+            <div className="visit-segmented" role="group" aria-label="Customer type">
+              {Object.keys(db.types).map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  aria-pressed={type === item}
+                  className={type === item ? "active" : ""}
+                  onClick={() => {
+                    setType(item);
+                    setCid("");
+                  }}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </Field>
           <Field name="purpose" label="Purpose" value={v?.purpose} options={db.types[type] || []} />
-          <Field
-            name="customer"
-            label="Customer"
-            value={cid}
-            onChange={setCid}
-            options={[
-              ["", type === "New" ? "Select from Lead Pipeline" : "Select from Customer List"],
-              ...visitCustomers(db, role, owner, type).map(
-                (c) =>
-                  [c.id, c.name + " / " + ("account" in c ? c.account : "Lead")] as [
-                    string,
-                    string,
-                  ],
-              ),
-            ]}
-          />
-          <Field
-            name="mode"
-            label="Contact Mode"
-            value={v?.mode || "Physical"}
-            options={db.modes}
-          />
+          <Field name="customer" label="Customer" required>
+            <input type="hidden" name="customer" value={cid} />
+            <Popover open={customerOpen} onOpenChange={setCustomerOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  className="visit-customer-trigger"
+                  aria-label="Select a customer"
+                >
+                  <span>
+                    {visitCustomers(db, role, owner, type).find((item) => item.id === cid)?.name ||
+                      (type === "New" ? "Select from Lead Pipeline" : "Select a customer")}
+                  </span>
+                  <ChevronDown size={16} />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="visit-customer-popover" align="start">
+                <Command>
+                  <CommandInput placeholder="Search customers..." aria-label="Search customers" />
+                  <CommandList>
+                    <CommandEmpty>No matching customers.</CommandEmpty>
+                    <CommandGroup>
+                      {visitCustomers(db, role, owner, type).map((item) => (
+                        <CommandItem
+                          key={item.id}
+                          value={`${item.name} ${"account" in item ? item.account : "Lead"} ${item.id}`}
+                          onSelect={() => {
+                            setCid(item.id);
+                            setCustomerOpen(false);
+                          }}
+                        >
+                          <Check
+                            className={
+                              cid === item.id
+                                ? "visit-customer-check selected"
+                                : "visit-customer-check"
+                            }
+                            size={15}
+                          />
+                          <span>{item.name}</span>
+                          <small>{"account" in item ? item.account : item.id}</small>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </Field>
+          <Field name="mode" label="Contact mode">
+            <input type="hidden" name="mode" value={mode} />
+            <div className="visit-segmented" role="group" aria-label="Contact mode">
+              {db.modes.map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  aria-pressed={mode === item}
+                  className={mode === item ? "active" : ""}
+                  onClick={() => setMode(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </Field>
         </>
       )}
-      <Field
-        name="date"
-        label={outcome ? "Actual Date" : "Visit Date"}
-        value={v?.date || prefillDate || formClock.today}
-        type="date"
-        readOnly={!!edit || outcome}
-        required
-        min={outcome ? undefined : TODAY}
-      />
+      <div className={!outcome ? "visit-date-field" : undefined}>
+        <Field
+          name="date"
+          label={outcome ? "Actual Date" : "Visit date"}
+          value={planDate}
+          type="date"
+          readOnly={!!edit || outcome}
+          required
+          min={outcome ? undefined : TODAY}
+        />
+        {!outcome && (
+          <small className="visit-field-hint">
+            You can edit this plan from the planner, subject to the future-plan cutoff.
+          </small>
+        )}
+      </div>
       <Field
         name="time"
         label={outcome ? "Actual Time" : "Planned Time"}
-        value={outcome ? v?.actual || formClock.now : v?.time || "09:00"}
+        value={outcome ? v?.actual || formClock.now : plannedTime}
         type="time"
         required
+        min={!outcome && planDate === formClock.today ? formClock.now : undefined}
       />
       {outcome && (
         <>
@@ -202,9 +282,9 @@ export function VisitForm({
           </>
         ) : (
           <Notice>
-            Today’s plans can be updated immediately after saving. Future-plan changes close at{" "}
-            {db.cfg.cutoff} PKT on the previous day. Only the owner can record attendance; Admin can
-            correct past dates.
+            <strong>Good to know:</strong> Today’s plans can be updated immediately after saving.
+            Future plans close at {db.cfg.cutoff} PKT on the previous day. Only the owner can record
+            attendance; Admin can correct past dates.
           </Notice>
         )}
       </div>

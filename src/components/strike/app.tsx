@@ -17,6 +17,7 @@ import {
   Moon,
   Sun,
   PanelLeftOpen,
+  FileText,
 } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import {
@@ -32,12 +33,13 @@ import { pages, roles, roleLabel, type Page, type Role } from "../../domain/mode
 import { canPage, me, TODAY, NOW, pretty, reps } from "../../domain/rules";
 import { weekDateRange } from "../../domain/date-ranges";
 import { useStrike, defaultFilters, defaultLeadFilters } from "./context";
-import { Avatar, EmptyState, Field, IconButton, PageHeader } from "./ui";
+import { Avatar, EmptyState, Field, IconButton, PageHeader, Segmented } from "./ui";
 import { Dashboard, DailyReport, VisitPlanner } from "./visits";
 import { LeadForm, VisitForm } from "./forms";
 import { SalesLeads } from "./leads";
 import { LeadDetail } from "./leads";
 import { Sidebar } from "./sidebar";
+import { DigitalCrfLibrary } from "./digital-crf";
 import { CustomerDetail } from "./customer-detail";
 import { Acquisition, RevenuePage } from "./revenue";
 import {
@@ -64,8 +66,10 @@ const setupPages: Page[] = [
 const descriptions: Record<Page, string> = {
   dashboard: "",
   daily: "From the company overview to every visit. All in one report.",
-  planner: "Make room for the conversations that move business forward.",
+  planner: "Plan to move business forward.",
   leads: "Build relationships. Stay on top of every opportunity.",
+  crf: "Manage customer registration forms and signatures.",
+  "crf-archive": "Archived drafts and completed customer registration forms.",
   acquisition: "Follow every new win from potential to real revenue.",
   revenue: "Understand the business behind your customer relationships.",
   attendance: "Keep your team’s availability and visit targets aligned.",
@@ -219,16 +223,30 @@ export function StrikeApp({
   customerId?: string;
 }) {
   const { theme, toggleTheme, sidebarCollapsed, setSidebarCollapsed } = useStrike();
-  const { db, role, setRole, signed, setSigned, setFilters, setPlannerFilters, setLeadFilters } =
-      useStrike(),
-    [drawer, setDrawer] = useState(false),
+  const {
+    db,
+    role,
+    setRole,
+    signed,
+    setSigned,
+    setFilters,
+    setPlannerFilters,
+    setLeadFilters,
+    dashboardView,
+    setDashboardView,
+    leadPageView,
+    setLeadPageView,
+  } = useStrike();
+  const [drawer, setDrawer] = useState(false),
     [modal, setModal] = useState<ReactNode>(null),
     [scenario, setScenario] = useState("Normal"),
+    [plannerView, setPlannerView] = useState("Calendar"),
     navigate = useNavigate(),
     close = () => setModal(null);
   useEffect(() => {
     setScenario("Normal");
     setModal(null);
+    if (page === "leads") setLeadPageView("List");
     if (!canPage(role, page)) {
       void navigate({ to: "/" });
       return;
@@ -271,7 +289,11 @@ export function StrikeApp({
       case "daily":
         return <DailyReport key={role} />;
       case "planner":
-        return <VisitPlanner key={role} />;
+        return <VisitPlanner key={role} view={plannerView} onViewChange={setPlannerView} />;
+      case "crf":
+        return <DigitalCrfLibrary key={role} />;
+      case "crf-archive":
+        return <DigitalCrfLibrary key={role + "-archive"} archived />;
       case "leads":
         return leadId ? (
           <div className="lead-detail-workspace">
@@ -338,20 +360,32 @@ export function StrikeApp({
             <Logo />
           </Link>
           <nav className="desktop-nav" aria-label="Main navigation">
-            {mainPages.map((k) => (
-              <Link
-                key={k}
-                to={k === "dashboard" ? "/" : "/$page"}
-                params={k === "dashboard" ? {} : { page: k }}
-                className={page === k ? "active" : ""}
-                aria-current={page === k ? "page" : undefined}
-              >
-                {k === "dashboard" && <LayoutDashboard size={14} />}
-                <span>{pages[k]}</span>
-              </Link>
-            ))}
+            {mainPages
+              .filter((k) => canPage(role, k))
+              .map((k) => (
+                <Link
+                  key={k}
+                  to={k === "dashboard" ? "/" : "/$page"}
+                  params={k === "dashboard" ? {} : { page: k }}
+                  className={page === k ? "active" : ""}
+                  aria-current={page === k ? "page" : undefined}
+                >
+                  {k === "dashboard" && <LayoutDashboard size={14} />}
+                  <span>{pages[k]}</span>
+                </Link>
+              ))}
           </nav>
           <div className="topbar-tools">
+            <Link
+              to="/$page"
+              params={{ page: "crf" }}
+              className="icon-button crf-navbar-link"
+              title="Digital CRF"
+              aria-label="Digital CRF"
+              aria-current={page === "crf" ? "page" : undefined}
+            >
+              <FileText size={19} />
+            </Link>
             <div className="header-context">
               <div>
                 <select
@@ -413,13 +447,60 @@ export function StrikeApp({
         <main
           id="main-content"
           tabIndex={-1}
-          className={page === "dashboard" ? "dashboard-main" : undefined}
+          className={
+            page === "dashboard"
+              ? "dashboard-main"
+              : page === "leads"
+                ? "leads-main"
+                : page === "planner"
+                  ? "planner-main"
+                  : undefined
+          }
         >
           <PageHeader
             title={leadId ? "Lead details" : customerId ? "Customer details" : pages[page]}
             description={descriptions[page]}
+            descriptionClassName={page === "leads" ? "leads-mobile-description" : undefined}
+            eyebrow={page === "dashboard" ? null : undefined}
+            titleAddon={
+              page === "dashboard" && ["Admin", "National"].includes(role) ? (
+                <div className="dashboard-module-tabs">
+                  <Segmented
+                    options={["Visits", "Leads"]}
+                    value={dashboardView}
+                    onChange={(value) => {
+                      const next = value as "Visits" | "Leads";
+                      setDashboardView(next);
+                      if (next === "Leads") setLeadPageView("Dashboard");
+                    }}
+                    label="Dashboard module"
+                  />
+                </div>
+              ) : page === "leads" ? (
+                <div className="dashboard-module-tabs lead-page-tabs">
+                  <Segmented
+                    options={["Dashboard", "List"]}
+                    value={leadPageView}
+                    onChange={(value) => {
+                      const next = value as "Dashboard" | "List";
+                      setLeadPageView(next);
+                    }}
+                    label="Sales leads view"
+                  />
+                </div>
+              ) : page === "planner" ? (
+                <div className="planner-title-view">
+                  <Segmented
+                    options={["Calendar", "List"]}
+                    value={plannerView}
+                    onChange={setPlannerView}
+                    label="Visit planner view"
+                  />
+                </div>
+              ) : undefined
+            }
           >
-            {["planner", "leads"].includes(page) && (
+            {page === "planner" && (
               <Field
                 name="preview"
                 label="Preview state"
@@ -456,10 +537,14 @@ export function StrikeApp({
                     Add Lead
                   </button>
                 )
-              : !["daily", "acquisition"].includes(page) && (
+              : !["daily", "acquisition", "crf", "crf-archive"].includes(page) && (
                   <button
                     className="primary main-action"
-                    onClick={() => setModal(<VisitForm onClose={close} />)}
+                    onClick={() =>
+                      page === "dashboard"
+                        ? void navigate({ to: "/$page", params: { page: "planner" } })
+                        : setModal(<VisitForm onClose={close} />)
+                    }
                   >
                     <Plus size={16} />
                     Add Visit Plan
@@ -522,7 +607,7 @@ export function StrikeApp({
             </SheetTitle>
           </SheetHeader>
           <nav aria-label="Mobile navigation">
-            {[...mainPages, ...setupPages]
+            {[...mainPages, "crf" as Page, ...setupPages]
               .filter((k) => canPage(role, k))
               .map((k) => (
                 <Link

@@ -50,7 +50,7 @@ import {
   VisitDetails,
   choices,
 } from "./forms";
-import { OrgFields, VisitPlanner } from "./visits";
+import { OrgFields } from "./visits";
 import {
   active,
   amount,
@@ -516,10 +516,10 @@ export function SalesLeads({
   const navigate = useNavigate();
   const openLead = (id: string) => void navigate({ to: "/lead/$leadId", params: { leadId: id } });
   const [modal, setModal] = useState<ReactNode>(null);
-  const [pipelineSection, setPipelineSection] = useState("Leads");
-  const { db, role, leadFilters: f, setLeadFilters } = useStrike(),
+  const { db, role, leadFilters: f, setLeadFilters, leadPageView } = useStrike(),
     [page, setPage] = useState(1),
     [size, setSize] = useState(10);
+  const showDashboard = !embedded && (dashboard || leadPageView === "Dashboard");
   const stats = leadStats(db, role, f),
     rows = filterLeads(db, role, f).filter((l) => !leadIds || leadIds.includes(l.id)),
     shown = rows.slice(
@@ -540,91 +540,22 @@ export function SalesLeads({
           v.owner === l.owner,
       )
       .sort((a, b) => a.date.localeCompare(b.date))[0];
-  if (!embedded && !dashboard && role === "National" && pipelineSection === "Visits")
-    return (
-      <>
-        <div className="section-heading pipeline-title">
-          <h2>Your pipeline, in focus.</h2>
-          <Segmented
-            options={["Leads", "Visits"]}
-            value={pipelineSection}
-            onChange={setPipelineSection}
-            label="Pipeline module"
-          />
-        </div>
-        <VisitPlanner />
-      </>
-    );
   return (
     <>
       {!embedded && (
         <>
-          <div className="section-heading">
-            <div className="pipeline-title">
-              <h2>Your pipeline, in focus.</h2>
-              {!dashboard && role === "National" && (
-                <Segmented
-                  options={["Leads", "Visits"]}
-                  value={pipelineSection}
-                  onChange={setPipelineSection}
-                  label="Pipeline module"
-                />
-              )}
-            </div>
-            <Segmented
-              options={["Table", "Board"]}
-              value={f.layout}
-              onChange={(layout) => update({ layout })}
-            />
-          </div>
-          <div className="stats-grid lead-stats">
-            {[
-              "Total Leads",
-              "Closing This Month",
-              "Overdue Follow-Ups",
-              "Due Today",
-              "Due Tomorrow",
-              "Due This Week",
-            ].map((label, i) => (
-              <StatCard
-                key={label}
-                label={label}
-                value={stats[i]!.length}
-                color={["lavender", "mint", "amber", "sky", "lavender", "sky"][i]}
-                subtitle={
-                  i < 2 ? (
-                    <>
-                      Expected PKR{" "}
-                      <strong>{fmt(stats[i]!.reduce((s, l) => s + amount(l.amounts), 0))}</strong> /
-                      month
-                    </>
-                  ) : i === 5 ? (
-                    "Mon – Sun"
-                  ) : i === 2 ? (
-                    "Needs attention"
-                  ) : (
-                    "Follow-Up Agenda"
-                  )
-                }
-                onClick={() =>
-                  update({
-                    tab: "Active",
-                    view:
-                      i === 0
-                        ? "All Leads"
-                        : i === 1
-                          ? "Monthly Closing Targets"
-                          : "Follow-Up Agenda",
-                    due: i < 2 ? "All Due" : dueOptions[i - 1]!,
-                    month: MONTH,
-                    query: "",
-                    from: "",
-                    to: "",
-                  })
-                }
+          {showDashboard && (
+            <div className="section-heading">
+              <div className="pipeline-title">
+                <h2>Your pipeline, in focus.</h2>
+              </div>
+              <Segmented
+                options={["Table", "Board"]}
+                value={f.layout}
+                onChange={(layout) => update({ layout })}
               />
-            ))}
-          </div>
+            </div>
+          )}
           <FilterBar
             range={f}
             onQuickRange={(from, to) =>
@@ -719,14 +650,67 @@ export function SalesLeads({
             <Field name="from" label="Follow-Up From" value={f.from} type="date" />
             <Field name="to" label="Through" value={f.to} type="date" />
           </FilterBar>
+          {showDashboard && (
+            <div className="stats-grid lead-stats">
+              {[
+                "Total Leads",
+                f.from || f.to ? "Closing In Range" : "Closing This Month",
+                "Overdue Follow-Ups",
+                "Due Today",
+                "Due Tomorrow",
+                "Due This Week",
+              ].map((label, i) => (
+                <StatCard
+                  key={label}
+                  label={label}
+                  value={stats[i]!.length}
+                  color={["lavender", "mint", "amber", "sky", "lavender", "sky"][i]}
+                  subtitle={
+                    i < 2 ? (
+                      <>
+                        Expected PKR{" "}
+                        <strong>{fmt(stats[i]!.reduce((s, l) => s + amount(l.amounts), 0))}</strong>{" "}
+                        / month
+                      </>
+                    ) : i === 5 ? (
+                      "Mon – Sun"
+                    ) : i === 2 ? (
+                      "Needs attention"
+                    ) : (
+                      "Follow-Up Agenda"
+                    )
+                  }
+                  onClick={() =>
+                    update({
+                      tab: "Active",
+                      view:
+                        i === 0
+                          ? "All Leads"
+                          : i === 1
+                            ? "Monthly Closing Targets"
+                            : "Follow-Up Agenda",
+                      due: i < 2 ? "All Due" : dueOptions[i - 1]!,
+                      month: MONTH,
+                      query: "",
+                      from: "",
+                      to: "",
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
         </>
       )}
-      {!embedded && role !== "Coordinator" && (
+      {showDashboard && role !== "Coordinator" && (
         <AdminLeadAnalytics
           scope={f}
-          leads={leadScope(db, role, f).filter(
-            (l) => !l.archived && (!l.createdAt || l.createdAt.startsWith(f.month || "")),
-          )}
+          leads={leadScope(db, role, f).filter((l) => {
+            if (l.archived) return false;
+            if (!f.from && !f.to) return !l.createdAt || l.createdAt.startsWith(f.month || "");
+            const date = l.createdAt?.slice(0, 10) || l.follow || l.won || l.close;
+            return !date || ((!f.from || date >= f.from) && (!f.to || date <= f.to));
+          })}
         />
       )}
       <div className="lead-workspace">
@@ -821,74 +805,136 @@ export function SalesLeads({
               {!shown.length && <EmptyState title="No matching leads" />}
             </div>
           ) : (
-            <DataTable
-              headers={[
-                "Lead Name / ID",
-                "Stage",
-                "Assigned To",
-                "Expected / Month",
-                "Target Close",
-                "Next Follow-Up",
-                "Next Visit",
-                "Actions",
-              ]}
-              rows={shown.map((l) => [
-                <button className="lead-name-button" onClick={() => openLead(l.id)}>
-                  <Avatar name={l.name.replace("Sample ", "")} />
-                  <span>
-                    <strong>{l.name}</strong>
+            <>
+              <div className="sales-lead-mobile-cards" aria-label="Sales leads">
+                {shown.map((l) => (
+                  <article className="sales-lead-mobile-card" key={l.id}>
+                    <div className="sales-lead-mobile-card-head">
+                      <Avatar name={l.name.replace("Sample ", "")} />
+                      <span className="sales-lead-mobile-identity">
+                        <strong>{l.name}</strong>
+                        <small>
+                          {l.id} · {l.contact}
+                        </small>
+                      </span>
+                      <StatusTag status={l.stage} />
+                    </div>
+                    <div className="sales-lead-mobile-meta">
+                      <div>
+                        <span>Follow-up</span>
+                        <StatusTag status={priority(l)} />
+                        <small>{l.action || "No next action"}</small>
+                      </div>
+                      <div>
+                        <span>Assigned to</span>
+                        <strong>{who(db, l.owner)}</strong>
+                        <small>{l.branch}</small>
+                      </div>
+                      <div>
+                        <span>Expected · Close</span>
+                        <strong>PKR {fmt(amount(l.amounts))}</strong>
+                        <small>{pretty(l.close)}</small>
+                      </div>
+                    </div>
+                    <div className="lead-row-actions sales-lead-mobile-actions">
+                      <button onClick={() => openLead(l.id)} aria-label={"View " + l.name}>
+                        View
+                      </button>
+                      <button
+                        disabled={!canWrite(db, role, l)}
+                        onClick={() =>
+                          setModal(<LeadForm leadId={l.id} onClose={() => setModal(null)} />)
+                        }
+                        aria-label={"Edit " + l.name}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        disabled={!canWrite(db, role, l)}
+                        onClick={() =>
+                          setModal(
+                            <LeadForm leadId={l.id} mode="stage" onClose={() => setModal(null)} />,
+                          )
+                        }
+                        aria-label={"Update stage " + l.name}
+                      >
+                        Update
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {!shown.length && <EmptyState title="No matching leads" />}
+              </div>
+              <DataTable
+                className="sales-lead-table"
+                headers={[
+                  "Lead Name / ID",
+                  "Stage",
+                  "Assigned To",
+                  "Expected / Month",
+                  "Target Close",
+                  "Next Follow-Up",
+                  "Next Visit",
+                  "Actions",
+                ]}
+                rows={shown.map((l) => [
+                  <button className="lead-name-button" onClick={() => openLead(l.id)}>
+                    <Avatar name={l.name.replace("Sample ", "")} />
+                    <span>
+                      <strong>{l.name}</strong>
+                      <small>
+                        {l.id} · {l.contact}
+                      </small>
+                    </span>
+                  </button>,
+                  <StatusTag status={l.stage} />,
+                  <>
+                    {who(db, l.owner)}
                     <small>
-                      {l.id} · {l.contact}
+                      {l.branch}
+                      {person(db, l.owner)?.active === "No" ? " · Owner Inactive" : ""}
                     </small>
-                  </span>
-                </button>,
-                <StatusTag status={l.stage} />,
-                <>
-                  {who(db, l.owner)}
-                  <small>
-                    {l.branch}
-                    {person(db, l.owner)?.active === "No" ? " · Owner Inactive" : ""}
-                  </small>
-                </>,
-                <strong>PKR {fmt(amount(l.amounts))}</strong>,
-                pretty(l.close),
-                <>
-                  <StatusTag status={priority(l)} />
-                  <small>{l.action}</small>
-                </>,
-                pretty(nextVisit(l)?.date),
-                <div className="lead-row-actions">
-                  <button onClick={() => openLead(l.id)} aria-label={"View " + l.name}>
-                    View
-                  </button>
-                  <button
-                    disabled={!canWrite(db, role, l)}
-                    onClick={() =>
-                      setModal(<LeadForm leadId={l.id} onClose={() => setModal(null)} />)
-                    }
-                    aria-label={"Edit " + l.name}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    disabled={!canWrite(db, role, l)}
-                    onClick={() =>
-                      setModal(
-                        <LeadForm leadId={l.id} mode="stage" onClose={() => setModal(null)} />,
-                      )
-                    }
-                    aria-label={"Update stage " + l.name}
-                  >
-                    Update
-                  </button>
-                </div>,
-              ])}
-              total={rows.length}
-              page={page}
-              onPage={setPage}
-              pageSize={size}
-              onSize={setSize}
-            />
+                  </>,
+                  <strong>PKR {fmt(amount(l.amounts))}</strong>,
+                  pretty(l.close),
+                  <>
+                    <StatusTag status={priority(l)} />
+                    <small>{l.action}</small>
+                  </>,
+                  pretty(nextVisit(l)?.date),
+                  <div className="lead-row-actions">
+                    <button onClick={() => openLead(l.id)} aria-label={"View " + l.name}>
+                      View
+                    </button>
+                    <button
+                      disabled={!canWrite(db, role, l)}
+                      onClick={() =>
+                        setModal(<LeadForm leadId={l.id} onClose={() => setModal(null)} />)
+                      }
+                      aria-label={"Edit " + l.name}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      disabled={!canWrite(db, role, l)}
+                      onClick={() =>
+                        setModal(
+                          <LeadForm leadId={l.id} mode="stage" onClose={() => setModal(null)} />,
+                        )
+                      }
+                      aria-label={"Update stage " + l.name}
+                    >
+                      Update
+                    </button>
+                  </div>,
+                ])}
+                total={rows.length}
+                page={page}
+                onPage={setPage}
+                pageSize={size}
+                onSize={setSize}
+              />
+            </>
           )}
           {(embedded || f.layout === "Board") && (
             <DataTable

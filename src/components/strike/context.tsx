@@ -37,6 +37,10 @@ interface AppContext {
   setPlannerFilters: (f: Filters) => void;
   leadFilters: LeadFilters;
   setLeadFilters: (f: LeadFilters) => void;
+  dashboardView: "Visits" | "Leads";
+  setDashboardView: (v: "Visits" | "Leads") => void;
+  leadPageView: "Dashboard" | "List";
+  setLeadPageView: (v: "Dashboard" | "List") => void;
   run: (fn: () => string | void) => boolean;
 }
 const Context = createContext<AppContext | null>(null);
@@ -64,19 +68,27 @@ export function StrikeProvider({ children }: { children: ReactNode }) {
       localStorage.setItem("strike-theme", next);
       return next;
     });
-  const [repo] = useState(() => new Repository()),
-    db = useSyncExternalStore(repo.subscribe, repo.snapshot, repo.snapshot);
+  const [repo] = useState(() => new Repository());
+  // React Fast Refresh preserves this instance when repository methods change.
+  // Refresh its prototype while retaining records, listeners and the shared session.
+  if (import.meta.hot && Object.getPrototypeOf(repo) !== Repository.prototype)
+    Object.setPrototypeOf(repo, Repository.prototype);
+  const db = useSyncExternalStore(repo.subscribe, repo.snapshot, repo.snapshot);
   const shared = useSharedDemo(repo);
   const [role, updateRole] = useState<Role>("Admin"),
     [signed, setSigned] = useState(false),
     [filters, setFilters] = useState(defaultFilters),
     [plannerFilters, setPlannerFilters] = useState<Filters>(() => weekDateRange(TODAY)),
-    [leadFilters, setLeadFilters] = useState(defaultLeadFilters);
+    [leadFilters, setLeadFilters] = useState(defaultLeadFilters),
+    [dashboardView, setDashboardView] = useState<"Visits" | "Leads">("Visits"),
+    [leadPageView, setLeadPageView] = useState<"Dashboard" | "List">("List");
   const setRole = (r: Role) => {
     updateRole(r);
     setFilters(defaultFilters());
     setPlannerFilters(weekDateRange(TODAY));
     setLeadFilters(defaultLeadFilters());
+    setDashboardView("Visits");
+    setLeadPageView("List");
   };
   const run = (fn: () => string | void) => {
     try {
@@ -107,6 +119,10 @@ export function StrikeProvider({ children }: { children: ReactNode }) {
         setPlannerFilters,
         leadFilters,
         setLeadFilters,
+        dashboardView,
+        setDashboardView,
+        leadPageView,
+        setLeadPageView,
         run,
       }}
     >

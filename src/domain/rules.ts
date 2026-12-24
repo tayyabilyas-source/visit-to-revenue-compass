@@ -52,7 +52,9 @@ export const management = (role: Role) => ["Admin", "National", "Manager"].inclu
 export const operations = (role: Role) => role === "Admin" || role === "Coordinator";
 export const canPage = (role: Role, page: Page) =>
   !(
-    (["users", "settings"].includes(page) && !isAdmin(role)) ||
+    (["users", "settings", "acquisition", "revenue", "strike", "sales", "activities"].includes(
+      page,
+    ) && !isAdmin(role)) ||
     (page === "attendance" && !management(role)) ||
     (page === "imports" && !operations(role))
   );
@@ -272,11 +274,18 @@ export function leadScope(db: Database, role: Role, f: Partial<LeadFilters>) {
   );
 }
 export function leadStats(db: Database, role: Role, f: Partial<LeadFilters> = {}) {
-  const all = leadScope(db, role, f).filter((l) => !l.archived),
+  const inRange = (l: Lead) =>
+    (!f.from && !f.to) ||
+    (!!l.follow && (!f.from || l.follow >= f.from) && (!f.to || l.follow <= f.to));
+  const all = leadScope(db, role, f).filter((l) => !l.archived && inRange(l)),
     open = all.filter((l) => !closed(l));
   return [
     all,
-    open.filter((l) => l.close?.startsWith(MONTH)),
+    open.filter((l) =>
+      f.from || f.to
+        ? !!l.close && (!f.from || l.close >= f.from) && (!f.to || l.close <= f.to)
+        : l.close?.startsWith(f.month || MONTH),
+    ),
     ...dueOptions.slice(1, 5).map((d) => open.filter((l) => isDue(l, d))),
   ];
 }

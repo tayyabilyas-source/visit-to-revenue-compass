@@ -36,6 +36,8 @@ const object = (v: Value): v is { [key: string]: Json } =>
 // Three-way merge: preserve unrelated edits made by other devices; refuse conflicting edits.
 export function mergeShared(base: Json, local: Json, remote: Json): Json {
   function merge(b: Value, l: Value, r: Value, path: string): Value {
+    // Older workspaces have no CRF collection; independent first drafts still merge by ID.
+    if (path === "workspace.crfs" && b === missing && Array.isArray(l) && Array.isArray(r)) b = [];
     if (equal(l, b)) return r;
     if (equal(r, b) || equal(l, r)) return l;
     if (object(b) && object(l) && object(r)) {
