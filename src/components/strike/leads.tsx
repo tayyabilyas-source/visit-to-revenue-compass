@@ -828,7 +828,7 @@ export function SalesLeads({
               {shown.map((l) => (
                 <div className="compact-lead" key={l.id}>
                   <button className="lead-preview" onClick={() => openLead(l.id)}>
-                    <Avatar name={l.name.replace("Sample ", "")} />
+                    <Avatar name={l.name.replace("Sample ", "")} image={false} />
                     <span>
                       <strong>{l.name}</strong>
                       <small>
@@ -855,7 +855,7 @@ export function SalesLeads({
                 {shown.map((l) => (
                   <article className="sales-lead-mobile-card" key={l.id}>
                     <div className="sales-lead-mobile-card-head">
-                      <Avatar name={l.name.replace("Sample ", "")} />
+                      <Avatar name={l.name.replace("Sample ", "")} image={false} />
                       <span className="sales-lead-mobile-identity">
                         <strong>{l.name}</strong>
                         <small>
@@ -934,7 +934,7 @@ export function SalesLeads({
                 ]}
                 rows={shown.map((l) => [
                   <button className="lead-name-button" onClick={() => openLead(l.id)}>
-                    <Avatar name={l.name.replace("Sample ", "")} />
+                    <Avatar name={l.name.replace("Sample ", "")} image={false} />
                     <span>
                       <strong>{l.name}</strong>
                       <small>

@@ -93,18 +93,25 @@ export function Logo() {
       </span>
       <span className="brand-divider" />
       <span className="mp-logo">
-        M&P<small>SALES WORKSPACE</small>
+        <img src="/mnp-logo.png" alt="Muller & Phipps" />
       </span>
     </span>
   );
 }
 export function SignIn() {
-  const { db, role, setRole, setSigned } = useStrike();
+  const { db, role, setRole, setSigned, theme, toggleTheme } = useStrike();
   return (
     <div className="signin-page">
-      <div className="signin-brand">
+      <header className="signin-brand" aria-label="Sign-in navigation">
         <Logo />
-      </div>
+        <button
+          className="signin-theme icon-button"
+          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+          onClick={toggleTheme}
+        >
+          {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
+        </button>
+      </header>
       <div className="signin-layout">
         <section className="signin-story">
           <span className="eyebrow">EVERY CONNECTION COUNTS.</span>
@@ -293,19 +300,7 @@ export function StrikeApp({
     setDrawer(false);
     void navigate({ to: "/" });
   };
-  if (!signed)
-    return (
-      <>
-        <button
-          className="signin-theme icon-button"
-          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-          onClick={toggleTheme}
-        >
-          {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-        </button>
-        <SignIn />
-      </>
-    );
+  if (!signed) return <SignIn />;
   const renderPage = () => {
     if (!canPage(role, page)) return null;
     switch (page) {

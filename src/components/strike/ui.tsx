@@ -184,7 +184,20 @@ export function StatusTag({ status }: { status: string }) {
     </span>
   );
 }
-export function Avatar({ name, size = "" }: { name: string; size?: string }) {
+export function Avatar({
+  name,
+  size = "",
+  image = true,
+}: {
+  name: string;
+  size?: string;
+  image?: boolean;
+}) {
+  const hash = Array.from(name.trim().toLowerCase()).reduce(
+    (value, character) => (Math.imul(value, 31) + character.charCodeAt(0)) >>> 0,
+    0,
+  );
+  const src = `/avatars/${2 + (hash % 16)}.png`;
   return (
     <span className={"avatar " + size} aria-hidden="true">
       {name
@@ -193,6 +206,18 @@ export function Avatar({ name, size = "" }: { name: string; size?: string }) {
         .map((v) => v[0])
         .slice(0, 2)
         .join("")}
+      {image && (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
+        />
+      )}
     </span>
   );
 }

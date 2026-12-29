@@ -56,13 +56,13 @@ export function prepareTemplate(doc: Document, record: DigitalCrf, locked: boole
     td>input{display:block;width:100%;height:7.6mm;min-height:7.6mm;padding:0 1mm}
     input[type=number]{appearance:textfield;-moz-appearance:textfield}
     input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-    @media screen {body{background:#f6f5f8;padding:12px}.pg{margin:0 auto 16px}}
+    @media screen {body{background:#f8f6f5;padding:12px}.pg{margin:0 auto 16px}}
     @media screen and (max-width:700px) {
       body{padding:8px;font-size:12px}.pg{width:100%;height:auto;min-height:0;padding:12px;overflow:visible;gap:10px}
       header{height:auto;gap:12px}header h1{font-size:22px}.logo{height:45px;max-width:110px;object-fit:contain}
       .g{border:0}.r{flex-wrap:wrap;gap:5px;margin-bottom:8px;height:auto!important}
       .l,.v{width:100%!important;min-height:34px;height:auto;border:1px solid #ddd;padding:7px;flex-wrap:wrap;white-space:normal}
-      .l{background:#f4f2f7}.v input:not([type=radio]):not([type=checkbox]){min-height:30px;font-size:14px}
+      .l{background:#f8f4f1}.v input:not([type=radio]):not([type=checkbox]){min-height:30px;font-size:14px}
       .bar{margin:0;font-size:14px;padding:7px}.sec{font-size:13px;line-height:28px}.sec b{width:100px}
       .tops{grid-template-columns:repeat(2,minmax(0,1fr))}.tops div{height:62px}.tops b{height:25px;line-height:25px}.tops input{height:33px}
       input{font-size:13px}input.box{height:30px}.ck{font-size:11px}.ck input{width:24px;height:20px;flex-shrink:0}
@@ -262,6 +262,10 @@ export function downloadFile(file: File) {
   const link = document.createElement("a");
   link.href = url;
   link.download = file.name;
+  link.style.position = "fixed";
+  link.style.left = "-10000px";
+  document.body.appendChild(link);
   link.click();
+  link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

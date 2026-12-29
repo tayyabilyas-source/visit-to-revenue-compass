@@ -13,6 +13,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import strikeCss from "../strike.css?url";
 import workspaceCss from "../workspace.css?url";
+import brandCss from "../brand.css?url";
+import darkThemeCss from "../dark-theme.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { StrikeProvider } from "../components/strike/context";
 
@@ -101,6 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "stylesheet", href: strikeCss },
       { rel: "stylesheet", href: workspaceCss },
+      { rel: "stylesheet", href: brandCss },
+      { rel: "stylesheet", href: darkThemeCss },
     ],
   }),
   shellComponent: RootShell,

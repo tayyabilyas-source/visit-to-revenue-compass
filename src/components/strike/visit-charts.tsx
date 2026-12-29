@@ -15,6 +15,7 @@ import {
 import type { Visit } from "../../domain/model";
 import { pretty } from "../../domain/rules";
 import { Achievement, EmptyState, Segmented } from "./ui";
+import { HighlightedBar, useChartAppearance } from "./chart-appearance";
 
 export function VisitCharts({
   daily,
@@ -26,6 +27,7 @@ export function VisitCharts({
   completed: number;
 }) {
   const [view, setView] = useState("Bar");
+  const paint = useChartAppearance();
   const data = daily.map((d) => ({
     date: pretty(d.date).slice(0, 6),
     Target: d.target,
@@ -78,7 +80,7 @@ export function VisitCharts({
             Target
           </span>
           <span>
-            <i className="legend-dot blue" />
+            <i className="legend-dot completed" />
             Completed
           </span>
           <span className="chart-legend-end">
@@ -94,10 +96,26 @@ export function VisitCharts({
             <ResponsiveContainer width="100%" height="100%">
               {view === "Bar" ? (
                 <BarChart data={data} margin={{ top: 12, right: 8, bottom: 0, left: 0 }} barGap={5}>
+                  {paint.definitions}
                   {axes}
-                  <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "#a394d611" }} />
-                  <Bar dataKey="Target" fill="#c9bbed" radius={[5, 5, 0, 0]} maxBarSize={24} />
-                  <Bar dataKey="Completed" fill="#80bae6" radius={[5, 5, 0, 0]} maxBarSize={24} />
+                  <Tooltip
+                    contentStyle={paint.tooltip}
+                    cursor={{ fill: "var(--chart-hover, #db8b5511)" }}
+                  />
+                  <Bar
+                    dataKey="Target"
+                    fill={paint.target}
+                    radius={[4, 4, 2, 2]}
+                    maxBarSize={32}
+                    activeBar={paint.dark ? <HighlightedBar /> : undefined}
+                  />
+                  <Bar
+                    dataKey="Completed"
+                    fill={paint.completed}
+                    radius={[4, 4, 2, 2]}
+                    maxBarSize={32}
+                    activeBar={paint.dark ? <HighlightedBar /> : undefined}
+                  />
                 </BarChart>
               ) : (
                 <LineChart data={data} margin={{ top: 12, right: 8, bottom: 0, left: 0 }}>
@@ -106,7 +124,7 @@ export function VisitCharts({
                   <Line
                     type="monotone"
                     dataKey="Target"
-                    stroke="#a493d2"
+                    stroke={paint.dark ? "#9b9f9a" : "var(--chart-1)"}
                     strokeWidth={2}
                     strokeDasharray="4 5"
                     dot={{ r: 2.5 }}
@@ -115,7 +133,7 @@ export function VisitCharts({
                   <Line
                     type="monotone"
                     dataKey="Completed"
-                    stroke="#70addb"
+                    stroke="#c94b00"
                     strokeWidth={2.5}
                     dot={{ r: 3 }}
                     activeDot={{ r: 5 }}

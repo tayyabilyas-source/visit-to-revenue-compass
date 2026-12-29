@@ -45,7 +45,16 @@ describe("Live PKT visit reporting", () => {
       ).toThrow("Actual visit time cannot be in the future");
       repo.saveVisit(
         "Manager",
-        { time: "15:50", status, reason: "Customer unavailable", remarks: "On site" },
+        {
+          time: "15:50",
+          status,
+          reason: "Customer unavailable",
+          remarks: "On site",
+          latitude: "24.86",
+          longitude: "67.01",
+          locationAccuracy: "10",
+          locationCapturedAt: "2026-12-22T10:50:00Z",
+        },
         v.id,
         true,
       );

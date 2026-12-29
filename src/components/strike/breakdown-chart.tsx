@@ -1,13 +1,13 @@
 import { useId } from "react";
 import type { distribution } from "../../domain/dashboard";
 const colors = [
-  "#8fc4e9",
+  "#ed7528",
   "#171b1c",
-  "#bc83df",
+  "#d4a159",
   "#e5e5e4",
   "#e9a18c",
   "#acdcd0",
-  "#b4bee8",
+  "#8ca5a1",
   "#e9cc93",
 ];
 export function BreakdownChart({

@@ -1,4 +1,5 @@
 import { ReferenceLink } from "./references";
+import { HighlightedBar, useChartAppearance } from "./chart-appearance";
 import { useState, type ReactNode } from "react";
 import {
   BarChart,
@@ -18,6 +19,7 @@ import { DataTable, Modal, Segmented, StatusTag } from "./ui";
 const compact = (n: number) =>
   n.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
 export function ActivitySummary({ visits }: { visits: Visit[] }) {
+  const paint = useChartAppearance();
   const { db } = useStrike(),
     [view, setView] = useState("Table"),
     [modal, setModal] = useState<ReactNode>(null),
@@ -58,6 +60,7 @@ export function ActivitySummary({ visits }: { visits: Visit[] }) {
         <div className="activity-chart">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ left: -10, right: 5, bottom: 15 }}>
+              {paint.definitions}
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="label"
@@ -71,10 +74,25 @@ export function ActivitySummary({ visits }: { visits: Visit[] }) {
                 axisLine={false}
                 tickLine={false}
               />
-              <Tooltip formatter={(v: number, name: string) => ["PKR " + fmt(v), name]} />
+              <Tooltip
+                contentStyle={paint.tooltip}
+                formatter={(v: number, name: string) => ["PKR " + fmt(v), name]}
+              />
               <Legend wrapperStyle={{ fontSize: 10 }} />
-              <Bar name="TPR" dataKey="potential" fill="#a99ae7" radius={[6, 6, 0, 0]} />
-              <Bar name="TCR" dataKey="committed" fill="#93c5f8" radius={[6, 6, 0, 0]} />
+              <Bar
+                name="TPR"
+                dataKey="potential"
+                fill={paint.orange}
+                radius={[4, 4, 2, 2]}
+                activeBar={paint.dark ? <HighlightedBar /> : undefined}
+              />
+              <Bar
+                name="TCR"
+                dataKey="committed"
+                fill={paint.gray}
+                radius={[4, 4, 2, 2]}
+                activeBar={paint.dark ? <HighlightedBar /> : undefined}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

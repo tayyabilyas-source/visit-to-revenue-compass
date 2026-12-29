@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { HighlightedBar, useChartAppearance } from "./chart-appearance";
 import {
   BarChart,
   Bar,
@@ -27,6 +28,7 @@ function AnalyticsGroup({
   aging?: boolean;
 }) {
   const [view, setView] = useState("Table");
+  const paint = useChartAppearance();
   return (
     <section className="card analytics-group">
       <div className="section-heading">
@@ -42,6 +44,7 @@ function AnalyticsGroup({
         <div className="analytics-chart">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ left: 0, right: 10, bottom: 30 }}>
+              {paint.definitions}
               <CartesianGrid stroke="var(--border)" vertical={false} />
               <XAxis
                 dataKey="label"
@@ -54,10 +57,22 @@ function AnalyticsGroup({
                 tickFormatter={(v) => Number(v).toLocaleString("en-US", { notation: "compact" })}
                 tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
               />
-              <Tooltip formatter={(v: number) => money(v)} />
+              <Tooltip contentStyle={paint.tooltip} formatter={(v: number) => money(v)} />
               <Legend />
-              <Bar name="TPR" dataKey="tpr" fill="#a99ae7" radius={[5, 5, 0, 0]} />
-              <Bar name="TCR" dataKey="tcr" fill="#93c5f8" radius={[5, 5, 0, 0]} />
+              <Bar
+                name="TPR"
+                dataKey="tpr"
+                fill={paint.orange}
+                radius={[4, 4, 2, 2]}
+                activeBar={paint.dark ? <HighlightedBar /> : undefined}
+              />
+              <Bar
+                name="TCR"
+                dataKey="tcr"
+                fill={paint.gray}
+                radius={[4, 4, 2, 2]}
+                activeBar={paint.dark ? <HighlightedBar /> : undefined}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -88,6 +103,7 @@ export function AdminLeadAnalytics({
   leads: Lead[];
   scope: Partial<LeadFilters>;
 }) {
+  const paint = useChartAppearance();
   const { db, role } = useStrike(),
     a = leadAnalytics(db, leads),
     [view, setView] = useState("Table"),
@@ -157,17 +173,28 @@ export function AdminLeadAnalytics({
           <div className="analytics-chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={a.rates}>
+                {paint.definitions}
                 <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} />
                 <YAxis unit="%" />
-                <Tooltip formatter={(v: number) => v.toFixed(1) + "%"} />
+                <Tooltip
+                  contentStyle={paint.tooltip}
+                  formatter={(v: number) => v.toFixed(1) + "%"}
+                />
                 <Legend />
-                <Bar name="Count rate" dataKey="countRate" fill="#a99ae7" radius={[6, 6, 0, 0]} />
+                <Bar
+                  name="Count rate"
+                  dataKey="countRate"
+                  fill={paint.orange}
+                  radius={[4, 4, 2, 2]}
+                  activeBar={paint.dark ? <HighlightedBar /> : undefined}
+                />
                 <Bar
                   name="Revenue rate"
                   dataKey="revenueRate"
-                  fill="#93c5f8"
-                  radius={[6, 6, 0, 0]}
+                  fill={paint.gray}
+                  radius={[4, 4, 2, 2]}
+                  activeBar={paint.dark ? <HighlightedBar /> : undefined}
                 />
               </BarChart>
             </ResponsiveContainer>

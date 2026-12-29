@@ -430,6 +430,24 @@ export class Repository {
         !failed || x["reason"] !== "Other" || x["remarks"]?.trim(),
         "Remarks are required for Other",
       );
+      const latitude = Number(x["latitude"]),
+        longitude = Number(x["longitude"]),
+        accuracy = Number(x["locationAccuracy"]),
+        capturedAt = x["locationCapturedAt"] || "";
+      must(
+        x["latitude"]?.trim() &&
+          x["longitude"]?.trim() &&
+          x["locationAccuracy"]?.trim() &&
+          Number.isFinite(latitude) &&
+          Math.abs(latitude) <= 90 &&
+          Number.isFinite(longitude) &&
+          Math.abs(longitude) <= 180 &&
+          Number.isFinite(accuracy) &&
+          accuracy >= 0 &&
+          capturedAt &&
+          Number.isFinite(Date.parse(capturedAt)),
+        "Capture your current location before saving the visit outcome.",
+      );
       if (!v) {
         v = {
           id: this.nextId(),
@@ -450,6 +468,13 @@ export class Repository {
         status: failed ? "Not Completed" : "Completed",
         reason: failed ? x["reason"] : "",
         outRemarks: x["remarks"],
+        location: {
+          latitude,
+          longitude,
+          accuracy,
+          capturedAt,
+          ...(x["locationSource"] === "test" ? { source: "test" as const } : {}),
+        },
       });
       if (v.unplanned) v.time = x["time"]!;
       this.changed();

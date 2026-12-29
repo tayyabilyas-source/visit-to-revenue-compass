@@ -129,19 +129,6 @@ export function DigitalCrfLibrary({ archived = false }: { archived?: boolean }) 
     });
   const shareFile = async (record: DigitalCrf, channel: "email" | "whatsapp") => {
     if (!record.generatedPdf) return;
-    if (navigator.share && navigator.canShare?.({ files: [record.generatedPdf] })) {
-      try {
-        await navigator.share({
-          files: [record.generatedPdf],
-          title: shortId(record.id),
-          text: record.title,
-        });
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        // Fall back to an attachment-containing email draft or the PDF itself.
-      }
-    }
     try {
       if (channel === "email") {
         downloadFile(
@@ -153,14 +140,20 @@ export function DigitalCrfLibrary({ archived = false }: { archived?: boolean }) 
         );
       } else {
         downloadFile(record.generatedPdf);
+        const whatsappUrl =
+          "https://wa.me/?text=" +
+          encodeURIComponent(
+            `Please review and sign ${record.title} (${shortId(record.id)}). I have downloaded the PDF to attach.`,
+          );
+        window.open(whatsappUrl, "_blank", "noopener,noreferrer");
         toast.info(
-          "PDF downloaded. This browser cannot attach it to WhatsApp automatically. Open a chat, choose Attach → Document, and select the downloaded PDF.",
+          "WhatsApp opened and the PDF was downloaded. Attach the PDF in the chat to send the complete CRF.",
           {
             duration: 15000,
             action: {
               label: "Open WhatsApp",
               onClick: () => {
-                window.open("https://web.whatsapp.com/", "_blank", "noopener,noreferrer");
+                window.open(whatsappUrl, "_blank", "noopener,noreferrer");
               },
             },
           },

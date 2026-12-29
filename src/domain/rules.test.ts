@@ -92,7 +92,7 @@ describe("Scope and permissions", () => {
   });
   it.each(roles)("%s access matrix is exact", (role) => {
     for (const p of Object.keys(pages) as (keyof typeof pages)[]) {
-      const expected = ["users", "settings"].includes(p)
+      const expected = ["users", "settings", "acquisition", "revenue", "strike", "sales", "activities"].includes(p)
         ? role === "Admin"
         : p === "attendance"
           ? ["Admin", "National", "Manager"].includes(role)

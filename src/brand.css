@@ -1,0 +1,328 @@
+/* M&P brand: ember orange, soft peach and warm charcoal. */
+:root {
+  --brand: #ed5b00;
+  --brand-deep: #b83e08;
+  --brand-soft: #fff0e5;
+  --brand-ink: #913307;
+  --brand-gradient: linear-gradient(115deg, #131313, #c94b00);
+  --brand-glow: 0 5px 16px rgb(197 66 4 / 16%);
+  --background: #f1eeeb;
+  --foreground: #251e19;
+  --card: #fff;
+  --card-foreground: #251e19;
+  --popover: #fff;
+  --popover-foreground: #251e19;
+  --primary: #bd4009;
+  --primary-foreground: #fff;
+  --secondary: #f6efe9;
+  --secondary-foreground: #3b2b20;
+  --muted: #f8f4f0;
+  --muted-foreground: #796b61;
+  --accent: #ffead9;
+  --accent-foreground: #913307;
+  --border: #e9dfd6;
+  --input: #e4d8ce;
+  --ring: #ed5b00;
+  --sidebar: #fcf8f5;
+  --sidebar-foreground: #3b2b20;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --chart-1: #ed5b00;
+  --chart-2: #318373;
+  --chart-3: #647b8e;
+  --chart-4: #e5a347;
+  --chart-5: #ad4e34;
+}
+
+html[data-theme="dark"] {
+  --dark-canvas-bg: radial-gradient(ellipse at 95% 0%, rgb(237 75 0 / 8%), transparent 55%), #171311;
+  --dark-panel-bg: radial-gradient(ellipse at 100% 0%, rgb(237 75 0 / 7%), transparent 70%), #24201d;
+  --dark-control-bg: linear-gradient(115deg, rgb(110 22 10 / 12%), rgb(237 75 0 / 8%)), #25201d;
+  --dark-hover-bg: linear-gradient(115deg, rgb(150 30 10 / 18%), rgb(237 75 0 / 13%)), #2c2520;
+  --background: #1b1816;
+  --foreground: #f7f0ea;
+  --card: #27211e;
+  --card-foreground: #f7f0ea;
+  --popover: #27211e;
+  --popover-foreground: #f7f0ea;
+  --primary: #ffb57c;
+  --primary-foreground: #301407;
+  --secondary: #332a25;
+  --secondary-foreground: #f7f0ea;
+  --muted: #332a25;
+  --muted-foreground: #c2b1a5;
+  --accent: #4b2b1b;
+  --accent-foreground: #ffc399;
+  --border: #4c3c32;
+  --input: #4c3c32;
+  --brand-soft: #4b2b1b;
+  --brand-ink: #ffc399;
+  --brand-gradient: linear-gradient(115deg, #131313, #c94b00);
+  --sidebar: #211c18;
+  --sidebar-foreground: #f7f0ea;
+  --chart-1: #ff9d55;
+  --chart-2: #72c2a4;
+  --chart-3: #89acc5;
+  --chart-4: #edbf76;
+  --chart-5: #e69a7a;
+}
+
+body,
+.app-canvas {
+  background: var(--background);
+  color: var(--foreground);
+}
+.app-shell,
+.signin-page,
+.workspace-sidebar,
+.mobile-drawer {
+  background: #fcf9f6;
+  color: var(--foreground);
+}
+.logo-mark,
+.logo-period,
+.signin-story h1 > span {
+  color: var(--brand);
+}
+.mp-logo img {
+  display: block;
+  width: 68px;
+  height: 36px;
+  object-fit: contain;
+}
+.lavender {
+  --accent-color: #ed7528;
+}
+.legend-dot.lavender {
+  background: #ed7528;
+}
+.visit-overview .legend-dot.completed {
+  background: linear-gradient(115deg, #131313, #c94b00);
+}
+
+/* Shared action colors override module defaults, including dark mode. */
+html:is(:root, [data-theme="dark"]) button.primary,
+html:is(:root, [data-theme="dark"]) .button.primary,
+html:is(:root, [data-theme="dark"]) .lead-row-actions .lead-row-update-action,
+html:is(:root, [data-theme="dark"]) .crf-record-actions .crf-view-cta,
+html:is(:root, [data-theme="dark"]) .dashboard-main .add-visit-plan-action,
+html:is(:root, [data-theme="dark"]) .planner-main .add-visit-plan-action,
+html:is(:root, [data-theme="dark"]) .quick-filters button[aria-pressed="true"],
+html:is(:root, [data-theme="dark"]) .due-chips button.active,
+html:is(:root, [data-theme="dark"]) .dashboard-module-tabs .segmented .selected,
+html:is(:root, [data-theme="dark"]) .workspace-sidebar nav a[aria-current="page"] {
+  background: var(--brand-gradient);
+  border-color: #c5480a;
+  color: #fff;
+  box-shadow: var(--brand-glow);
+}
+html:is(:root, [data-theme="dark"]) button.primary:not(:disabled):hover,
+html:is(:root, [data-theme="dark"]) .button.primary:not(:disabled):hover,
+html:is(:root, [data-theme="dark"]) .lead-row-actions .lead-row-update-action:not(:disabled):hover,
+html:is(:root, [data-theme="dark"]) .crf-record-actions .crf-view-cta:not(:disabled):hover,
+html:is(:root, [data-theme="dark"]) .add-visit-plan-action:not(:disabled):hover {
+  background: linear-gradient(115deg, #252525, #d85200);
+  border-color: #b33b00;
+  color: #fff;
+}
+.desktop-nav::before {
+  background: var(--brand-gradient);
+  box-shadow: var(--brand-glow);
+}
+html:is(:root, [data-theme="dark"]) .desktop-nav .active,
+html:is(:root, [data-theme="dark"]) .desktop-nav .active:hover {
+  background: transparent;
+  color: #fff;
+}
+html:is(:root, [data-theme="dark"]) .segmented .selected,
+html:is(:root, [data-theme="dark"]) .visit-segmented button.active {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+html:is(:root, [data-theme="dark"]) .crf-navbar-link[aria-current="page"],
+html:is(:root, [data-theme="dark"]) .stage-stepper .current {
+  background: var(--brand-soft);
+  border-color: #efba94;
+  color: var(--brand-ink);
+}
+html:is(:root, [data-theme="dark"]) .detail-tabs button[aria-selected="true"] {
+  color: var(--brand-ink);
+  border-color: var(--brand);
+}
+html:is(:root, [data-theme="dark"]) .stat-card.lavender,
+html:is(:root, [data-theme="dark"]) .stat-card:first-child {
+  background: linear-gradient(125deg, #ffe2c9, #fff1e5) !important;
+}
+html:is(:root, [data-theme="dark"]) .stat-card:first-child .tick-bar i.filled {
+  background: #de641a;
+}
+.crf-card-header {
+  background: linear-gradient(125deg, #ffe2c9, #fff0e4);
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-canvas {
+  background: var(--dark-canvas-bg);
+  color: var(--foreground);
+}
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .signin-page,
+html[data-theme="dark"] .mobile-drawer,
+html[data-theme="dark"] .external-sidebar > .workspace-sidebar {
+  background: var(--dark-canvas-bg);
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .strike-dropdown,
+html[data-theme="dark"] .strike-modal,
+html[data-theme="dark"] .strike-modal footer {
+  background: var(--dark-panel-bg) !important;
+}
+html[data-theme="dark"] .stat-card.lavender,
+html[data-theme="dark"] .stat-card:first-child {
+  background: linear-gradient(125deg, #66301c, #3b241b) !important;
+}
+html[data-theme="dark"] .stat-card:first-child .tick-bar i.filled {
+  background: #ff9a55;
+}
+html[data-theme="dark"] .crf-card-header {
+  background: linear-gradient(125deg, #66301c, #3b241b);
+}
+html[data-theme="dark"] .signin-page {
+  background: radial-gradient(ellipse at 25% 45%, rgb(237 91 0 / 10%), transparent 65%), #1d1916;
+}
+html[data-theme="dark"] .external-sidebar .app-topbar .desktop-nav {
+  background: #6f6f6f4a;
+  border-color: rgb(255 255 255 / 14%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 7%), 0 8px 24px rgb(0 0 0 / 20%);
+  backdrop-filter: blur(16px) saturate(115%);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+}
+@media (min-width: 1051px) {
+  html:not([data-theme="dark"]) .external-sidebar .app-topbar .desktop-nav {
+    background: #e8e8e7;
+    border-color: rgb(255 255 255 / 68%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%), 0 8px 24px rgb(25 25 28 / 9%);
+    backdrop-filter: blur(16px) saturate(115%);
+    -webkit-backdrop-filter: blur(16px) saturate(115%);
+  }
+}
+.app-topbar .topbar-tools > .icon-button,
+.app-topbar .topbar-tools .role-select,
+.app-topbar .topbar-tools .profile-trigger {
+  background: #e8e8e7;
+}
+.avatar {
+  position: relative;
+  overflow: hidden;
+}
+.avatar > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/* Sidebar copy uses a neutral gray independently of the workspace palette. */
+html[data-theme="dark"] .workspace-sidebar,
+html[data-theme="dark"] .workspace-sidebar .sidebar-caption,
+html[data-theme="dark"] .workspace-sidebar nav a,
+html[data-theme="dark"] .workspace-sidebar .sidebar-bottom button,
+html[data-theme="dark"] .workspace-sidebar .sidebar-bottom small {
+  color: #a0a0a0;
+}
+html[data-theme="dark"] .workspace-sidebar nav a[aria-current="page"],
+html[data-theme="dark"] .workspace-sidebar nav a[aria-current="page"]:hover {
+  color: #fff;
+}
+html[data-theme="dark"] .workspace-sidebar nav a:hover,
+html[data-theme="dark"] .workspace-sidebar .sidebar-bottom button:hover {
+  color: #a0a0a0;
+}
+
+/* Planner: warm dark surfaces with clear pastel visit status cards. */
+html[data-theme="dark"] .planner-main .calendar-card,
+html[data-theme="dark"] .planner-main .mini-calendar,
+html[data-theme="dark"] .planner-main .week-overview {
+  background: var(--dark-panel-bg) !important;
+}
+html[data-theme="dark"] .planner-main .calendar-day {
+  background: #221e1b;
+  border-color: #4a3c32;
+}
+html[data-theme="dark"] .planner-main .calendar-day.is-today {
+  background: #29201a;
+  border-color: #b9632b;
+}
+html[data-theme="dark"] .planner-main .calendar-date {
+  background: #2e241e;
+  border: 0;
+  color: #fff5ed;
+}
+html[data-theme="dark"] .planner-main .calendar-date:hover {
+  background: #3b2b21;
+}
+html[data-theme="dark"] .planner-main .calendar-date > span,
+html[data-theme="dark"] .planner-main .calendar-legend > span {
+  color: #b6a69a;
+}
+html[data-theme="dark"] .planner-main .calendar-date small {
+  color: #ff9d55;
+}
+html[data-theme="dark"] .planner-main .event-card.mint,
+html[data-theme="dark"] .planner-main .hour-event.mint {
+  background: linear-gradient(150deg, #b6efc8, #d4f6df 80%, #f2fff5);
+}
+html[data-theme="dark"] .planner-main .event-card.amber,
+html[data-theme="dark"] .planner-main .hour-event.amber {
+  background: linear-gradient(150deg, #f9dda3, #fff0d0 80%, #fff9ed);
+}
+html[data-theme="dark"] .planner-main .event-card.lavender,
+html[data-theme="dark"] .planner-main .hour-event.lavender {
+  background: linear-gradient(150deg, #ffc99f, #ffe4cf 80%, #fff6ed);
+}
+html[data-theme="dark"] .planner-main .event-card.hatch,
+html[data-theme="dark"] .planner-main .hour-event.cancelled {
+  background: repeating-linear-gradient(135deg, #d6d1cc 0 3px, #eeeae6 3px 8px);
+}
+html[data-theme="dark"] .planner-main .event-card,
+html[data-theme="dark"] .planner-main .hour-event,
+html[data-theme="dark"] .planner-main .event-card strong,
+html[data-theme="dark"] .planner-main .hour-event strong,
+html[data-theme="dark"] .planner-main .event-card > div > span {
+  color: #281b12;
+}
+html[data-theme="dark"] .planner-main .event-card > span,
+html[data-theme="dark"] .planner-main .hour-event > span,
+html[data-theme="dark"] .planner-main .event-card small,
+html[data-theme="dark"] .planner-main .hour-event small {
+  color: #854011;
+}
+html[data-theme="dark"] .planner-main .event-card:hover,
+html[data-theme="dark"] .planner-main .hour-event:hover {
+  filter: brightness(1.035);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+}
+html[data-theme="dark"] .planner-main .week-overview .week-stat {
+  color: #fff5ed;
+}
+html[data-theme="dark"] .planner-main .week-overview .week-stat > span {
+  color: #ff8a3d;
+}
+html[data-theme="dark"] .planner-main .week-overview p,
+html[data-theme="dark"] .planner-main .week-overview small {
+  color: #d4c5b9;
+}
+html[data-theme="dark"] .planner-main .mini-days button.today {
+  box-shadow: inset 0 0 0 1px #ed7528;
+  color: #ffd6b8;
+}
+html[data-theme="dark"] .planner-main .free-slot {
+  background: transparent;
+  color: #b8aba1;
+}

@@ -1,0 +1,445 @@
+/* Dark mode only: graphite surfaces, illuminated orange, signal yellow and ivory. */
+html[data-theme="dark"] {
+  --background: #101011;
+  --foreground: #f7f6f2;
+  --card: #1d1d1f;
+  --card-foreground: #f7f6f2;
+  --popover: #222224;
+  --popover-foreground: #f7f6f2;
+  --primary: #ff792f;
+  --primary-foreground: #14100d;
+  --secondary: #28282a;
+  --secondary-foreground: #efeeeb;
+  --muted: #252527;
+  --muted-foreground: #b6b5b0;
+  --accent: #3b2a20;
+  --accent-foreground: #ffb17d;
+  --border: #38383b;
+  --input: #414143;
+  --ring: #ff853e;
+  --sidebar: #19191b;
+  --sidebar-border: #343436;
+  --brand: #ff792f;
+  --brand-soft: #3c2b20;
+  --brand-ink: #ffb17d;
+  --brand-gradient: linear-gradient(160deg, #ff9b51 0%, #ff742c 45%, #f4511e 100%);
+  --brand-glow: inset 0 1px 0 rgb(255 230 188 / 48%), 0 3px 14px rgb(255 91 24 / 13%);
+  --dark-canvas-bg: #101011;
+  --dark-panel-bg: linear-gradient(150deg, #262628, #1a1a1c);
+  --dark-control-bg: linear-gradient(160deg, #303032, #242426);
+  --dark-hover-bg: linear-gradient(160deg, #3a3633, #302a26);
+  --chart-1: #ff873d;
+  --chart-2: #ffe653;
+  --chart-3: #ebd9bd;
+  --chart-4: #a4c5a1;
+  --chart-5: #d0a78b;
+}
+
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .mobile-drawer,
+html[data-theme="dark"] .external-sidebar > .workspace-sidebar {
+  background: #171719;
+  color: var(--foreground);
+}
+html[data-theme="dark"] .signin-page {
+  background: radial-gradient(ellipse at 90% 10%, rgb(255 100 18 / 15%), transparent 43%), #101011;
+}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .strike-modal,
+html[data-theme="dark"] .strike-dropdown {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 5px 20px rgb(0 0 0 / 12%);
+}
+html[data-theme="dark"] .app-topbar,
+html[data-theme="dark"] .sidebar-bottom,
+html[data-theme="dark"] .app-footer {
+  border-color: #303032;
+}
+
+/* Warm highlights are concentrated on actions and selected controls. */
+html[data-theme="dark"] button.primary,
+html[data-theme="dark"] .button.primary,
+html[data-theme="dark"] .lead-row-actions .lead-row-update-action,
+html[data-theme="dark"] .crf-record-actions .crf-view-cta,
+html[data-theme="dark"] .dashboard-main .add-visit-plan-action,
+html[data-theme="dark"] .planner-main .add-visit-plan-action,
+html[data-theme="dark"] .quick-filters button[aria-pressed="true"],
+html[data-theme="dark"] .dashboard-module-tabs .segmented .selected,
+html[data-theme="dark"] .due-chips button.active {
+  background: var(--brand-gradient);
+  border-color: #ff9959;
+  color: #17110d;
+  box-shadow: var(--brand-glow);
+}
+html[data-theme="dark"] button.primary:not(:disabled):hover,
+html[data-theme="dark"] .button.primary:not(:disabled):hover,
+html[data-theme="dark"] .lead-row-actions .lead-row-update-action:not(:disabled):hover,
+html[data-theme="dark"] .crf-record-actions .crf-view-cta:not(:disabled):hover,
+html[data-theme="dark"] .add-visit-plan-action:not(:disabled):hover {
+  background: linear-gradient(160deg, #ffad6b, #ff853d 50%, #ff6326);
+  border-color: #ffc18e;
+  color: #17110d;
+}
+html[data-theme="dark"] .workspace-sidebar nav a[aria-current="page"] {
+  background: linear-gradient(115deg, #242426, #9b370e);
+  color: #fff;
+}
+html[data-theme="dark"] .workspace-sidebar nav a[aria-current="page"]:hover {
+  color: #fff;
+}
+html[data-theme="dark"] .external-sidebar .app-topbar .desktop-nav {
+  background: #6f6f6f4a;
+  border-color: rgb(255 255 255 / 13%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 7px 24px rgb(0 0 0 / 20%);
+}
+html[data-theme="dark"] .desktop-nav .active,
+html[data-theme="dark"] .desktop-nav .active:hover {
+  color: #17110d;
+}
+html[data-theme="dark"] .app-topbar .topbar-tools > .icon-button,
+html[data-theme="dark"] .app-topbar .topbar-tools .role-select,
+html[data-theme="dark"] .app-topbar .topbar-tools .profile-trigger {
+  background: #6f6f6f33;
+}
+
+/* Dashboard tiles echo the orange hero and yellow risk cards in the reference. */
+html[data-theme="dark"] .stat-card,
+html[data-theme="dark"] .stat-card.sky,
+html[data-theme="dark"] .stat-card.mint,
+html[data-theme="dark"] .stat-card.lavender {
+  background: var(--dark-panel-bg) !important;
+  color: #f7f6f2;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+}
+html[data-theme="dark"] .stat-card .stat-sub {
+  color: #c0bfba;
+}
+html[data-theme="dark"] .stat-card .stat-label > span {
+  background: rgb(255 255 255 / 7%);
+}
+html[data-theme="dark"] .stat-card.mint {
+  background: linear-gradient(145deg, #d1f6a2, #ade57a 55%, #87ce54) !important;
+  color: #203313;
+  --accent-color: #3e6421;
+}
+html[data-theme="dark"] .stat-card.sky {
+  background: linear-gradient(145deg, #e1e0dc, #c6c5c1 55%, #aaa9a6) !important;
+  color: #242320;
+  --accent-color: #565550;
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky) .stat-sub,
+html[data-theme="dark"] .stat-card:is(.mint, .sky) .stat-sub small {
+  color: #424536;
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky) .stat-label > span {
+  background: rgb(255 255 255 / 26%);
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky) .tick-bar i {
+  background: rgb(29 43 21 / 15%);
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky) .tick-bar i.filled {
+  background: var(--accent-color);
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky, .amber):not(:first-child) .positive {
+  color: #245512;
+}
+html[data-theme="dark"] .stat-card:is(.mint, .sky, .amber) .negative,
+html[data-theme="dark"] .stat-card:first-child .negative {
+  color: #83271d;
+}
+html[data-theme="dark"] .stat-card:first-child {
+  background: linear-gradient(145deg, #ff9b51, #ff742c 45%, #f4511e) !important;
+  color: #17110d;
+  box-shadow:
+    inset 0 1px 0 #ffd0a9,
+    0 0 18px rgb(255 109 37 / 12%);
+  --accent-color: #3c2113;
+}
+html[data-theme="dark"] .stat-card.amber {
+  background: linear-gradient(145deg, #fff28a, #ffe53a 65%, #f3cb23) !important;
+  color: #24200a;
+  --accent-color: #786511;
+}
+html[data-theme="dark"] .stat-card:first-child .stat-sub,
+html[data-theme="dark"] .stat-card:first-child .stat-sub small,
+html[data-theme="dark"] .stat-card.amber .stat-sub,
+html[data-theme="dark"] .stat-card.amber .stat-sub small {
+  color: #422612;
+}
+html[data-theme="dark"] .stat-card:first-child .stat-label > span,
+html[data-theme="dark"] .stat-card.amber .stat-label > span {
+  background: rgb(255 255 255 / 23%);
+}
+html[data-theme="dark"] .stat-card:first-child .tick-bar i,
+html[data-theme="dark"] .stat-card.amber .tick-bar i {
+  background: rgb(40 27 14 / 15%);
+}
+html[data-theme="dark"] .stat-card:first-child .tick-bar i.filled,
+html[data-theme="dark"] .stat-card.amber .tick-bar i.filled {
+  background: #392619;
+}
+html[data-theme="dark"] .stat-card .sparkline {
+  opacity: 0.7;
+}
+html[data-theme="dark"] .lavender {
+  --accent-color: #ff873d;
+}
+html[data-theme="dark"] .sky {
+  --accent-color: #ead9be;
+}
+
+/* Chart series, legends and their existing data remain paired. */
+html[data-theme="dark"] .legend-dot.lavender {
+  background: var(--chart-1);
+}
+html[data-theme="dark"] .legend-dot.blue,
+html[data-theme="dark"] .legend-dot.sky {
+  background: var(--chart-2);
+}
+html[data-theme="dark"] .recharts-wrapper [fill="#80bae6"],
+html[data-theme="dark"] .recharts-wrapper [fill="#93c5f8"] {
+  fill: var(--chart-2);
+}
+html[data-theme="dark"] .recharts-wrapper [stroke="#70addb"] {
+  stroke: var(--chart-2);
+}
+html[data-theme="dark"] .recharts-bar-rectangle path {
+  filter: drop-shadow(0 0 2px rgb(255 136 61 / 20%));
+}
+html[data-theme="dark"] .recharts-default-legend,
+html[data-theme="dark"] .recharts-tooltip-label {
+  color: #f7f6f2;
+}
+html[data-theme="dark"] .recharts-legend-item-text {
+  color: #d5d3cc !important;
+}
+
+/* Soft silver document headers and restrained status colors. */
+html[data-theme="dark"] .crf-card-header {
+  background: linear-gradient(145deg, #cccbc7, #b7b6b27a);
+  color: #211d18;
+}
+html[data-theme="dark"] .crf-card-header .crf-card-owner {
+  color: #302c28;
+}
+html[data-theme="dark"] .crf-card-meta .crf-id {
+  background: rgb(255 255 255 / 65%);
+  color: #5b4635;
+}
+html[data-theme="dark"] .crf-card-header .crf-more,
+html[data-theme="dark"] .crf-card-header .crf-card-avatar {
+  background: #eeede8;
+  color: #211d18;
+  border-color: #b7b6b2;
+}
+html[data-theme="dark"] .status-tag.warning {
+  background: #413919;
+  color: #ffeb73;
+}
+html[data-theme="dark"] .status-tag.purple,
+html[data-theme="dark"] .notice {
+  background: #38291f;
+  color: #ffc18e;
+}
+html[data-theme="dark"] .notice.error {
+  background: #402024;
+  color: #ffb6ba;
+}
+
+/* Planner controls and day containers use the same graphite surfaces. */
+html[data-theme="dark"] .planner-main .calendar-day {
+  background: #18181a;
+  border-color: #3e3e40;
+}
+html[data-theme="dark"] .planner-main .calendar-day.is-today {
+  background: #27201b;
+  border-color: #ff873d;
+}
+html[data-theme="dark"] .planner-main .calendar-date {
+  background: #29292b;
+  color: #f7f6f2;
+}
+html[data-theme="dark"] .planner-main .calendar-date:hover {
+  background: #3a3028;
+}
+html[data-theme="dark"] .planner-main .calendar-date > span,
+html[data-theme="dark"] .planner-main .calendar-legend > span {
+  color: #b6b5b0;
+}
+html[data-theme="dark"] .planner-main .week-overview .week-stat > span {
+  color: #ff873d;
+}
+html[data-theme="dark"] .planner-main .event-card.lavender,
+html[data-theme="dark"] .planner-main .hour-event.lavender {
+  background: linear-gradient(145deg, #e1e0dc, #c6c5c1 55%, #aaa9a6);
+  box-shadow: inset 0 1px 0 #f6f5f0;
+}
+html[data-theme="dark"] .planner-main .event-card.mint,
+html[data-theme="dark"] .planner-main .hour-event.mint {
+  background: linear-gradient(145deg, #d1f6a2, #ade57a 55%, #87ce54);
+  box-shadow:
+    inset 0 1px 0 #e9ffd0,
+    0 3px 10px rgb(142 208 86 / 10%);
+}
+html[data-theme="dark"] .planner-main .event-card.hatch,
+html[data-theme="dark"] .planner-main .hour-event.cancelled {
+  background: linear-gradient(145deg, #ffc28a, #ff9c4c 55%, #fa7329);
+  box-shadow:
+    inset 0 1px 0 #ffe0bf,
+    0 3px 10px rgb(255 110 30 / 12%);
+}
+html[data-theme="dark"] .planner-main .event-card,
+html[data-theme="dark"] .planner-main .hour-event,
+html[data-theme="dark"] .planner-main .event-card strong,
+html[data-theme="dark"] .planner-main .hour-event strong,
+html[data-theme="dark"] .planner-main .event-card > div > span {
+  color: #241e15;
+}
+html[data-theme="dark"] .planner-main .event-card > span,
+html[data-theme="dark"] .planner-main .hour-event > span,
+html[data-theme="dark"] .planner-main .event-card small,
+html[data-theme="dark"] .planner-main .hour-event small {
+  color: #4d402f;
+}
+html[data-theme="dark"] .planner-main .event-card.lavender .event-mode {
+  color: #4b4945;
+}
+html[data-theme="dark"] .planner-main .event-card.mint .event-mode {
+  color: #305219;
+}
+html[data-theme="dark"] .planner-main .calendar-legend .legend-dot.lavender {
+  background: #c6c5c1;
+}
+html[data-theme="dark"] .planner-main .calendar-legend .legend-dot.mint {
+  background: #ade57a;
+}
+html[data-theme="dark"] .planner-main .calendar-legend .legend-dot.hatch {
+  background: #ff9c4c;
+}
+html[data-theme="dark"] .planner-main .calendar-events .free-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 42px;
+  height: 42px;
+  min-height: 42px;
+  margin: 14px auto;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid rgb(255 158 85 / 40%);
+  background: linear-gradient(145deg, #443021, #282220);
+  color: #ffb471;
+  opacity: 1;
+  box-shadow:
+    inset 0 1px 0 rgb(255 201 148 / 12%),
+    0 3px 10px rgb(0 0 0 / 15%);
+  transition:
+    background 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+html[data-theme="dark"] .planner-main .calendar-events .free-slot svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.2;
+}
+html[data-theme="dark"] .planner-main .calendar-events .free-slot:hover,
+html[data-theme="dark"] .planner-main .calendar-events .free-slot:focus-visible {
+  background: var(--brand-gradient);
+  border-color: #ffc18e;
+  color: #24170b;
+  box-shadow:
+    inset 0 1px 0 #ffd8b4,
+    0 4px 16px rgb(255 115 35 / 24%);
+}
+html[data-theme="dark"] .planner-main .hour-add {
+  background: #443021;
+  color: #ffb471;
+  border: 1px solid rgb(255 158 85 / 40%);
+  border-radius: 8px;
+  opacity: 0.85;
+}
+@media (max-width: 720px) {
+  html[data-theme="dark"] .planner-main .calendar-events .free-slot {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border-radius: 12px;
+  }
+}
+html[data-theme="dark"] .planner-main .event-card.amber,
+html[data-theme="dark"] .planner-main .hour-event.amber {
+  background: linear-gradient(145deg, #fff28a, #ffe53a 65%, #f3cb23);
+  box-shadow: inset 0 1px 0 #fff7b9;
+  color: #24200a;
+}
+html[data-theme="dark"] .planner-main .event-card.amber strong,
+html[data-theme="dark"] .planner-main .hour-event.amber strong,
+html[data-theme="dark"] .planner-main .event-card.amber > span,
+html[data-theme="dark"] .planner-main .hour-event.amber > span,
+html[data-theme="dark"] .planner-main .event-card.amber > div > span,
+html[data-theme="dark"] .planner-main .event-card.amber small,
+html[data-theme="dark"] .planner-main .hour-event.amber small {
+  color: #403511;
+}
+html[data-theme="dark"] th,
+html[data-theme="dark"] .daily-table th,
+html[data-theme="dark"] .daily-table thead tr:first-child th:first-child {
+  background: #29292b;
+  color: #d5d3cc;
+}
+html[data-theme="dark"] .daily-table td:first-child {
+  background: #222224;
+}
+html[data-theme="dark"] .daily-table .national td,
+html[data-theme="dark"] .daily-table .area td,
+html[data-theme="dark"] .daily-table .city td,
+html[data-theme="dark"] .daily-table .manager td {
+  background: #30271f;
+}
+
+/* Softly lit chart panels and rounded glass-like bars. */
+html[data-theme="dark"] .performance-chart,
+html[data-theme="dark"] .analytics-group:has(.analytics-chart),
+html[data-theme="dark"] .agent-activity:has(.activity-chart),
+html[data-theme="dark"] .admin-lead-analytics > .card:has(.analytics-chart) {
+  background:
+    radial-gradient(ellipse at 48% 0%, rgb(255 255 255 / 9%), transparent 65%), #202222 !important;
+  border: 1px solid rgb(255 255 255 / 5%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 5%),
+    0 8px 24px rgb(0 0 0 / 12%);
+  --chart-hover: rgb(255 255 255 / 3%);
+}
+html[data-theme="dark"] .recharts-cartesian-grid-horizontal line {
+  stroke-opacity: 0.18;
+}
+html[data-theme="dark"] .recharts-bar-rectangle path {
+  stroke: rgb(255 255 255 / 10%);
+  stroke-width: 1;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 14%));
+}
+html[data-theme="dark"] .premium-active-bar path {
+  stroke: #ffc49f;
+  stroke-width: 1;
+  filter: drop-shadow(0 0 6px rgb(255 127 63 / 28%));
+}
+html[data-theme="dark"] .card .recharts-default-tooltip {
+  background: rgb(45 47 46 / 96%) !important;
+  border-color: rgb(255 255 255 / 12%) !important;
+  color: #f5f5ef;
+  backdrop-filter: blur(10px);
+}
+html[data-theme="dark"] .recharts-tooltip-item {
+  color: #f5f5ef !important;
+}
+html[data-theme="dark"] .visit-overview .legend-dot.lavender {
+  background: #90958e;
+}
+html[data-theme="dark"] .visit-overview .legend-dot.completed {
+  background: linear-gradient(115deg, #131313, #c94b00);
+}

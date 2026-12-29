@@ -124,6 +124,15 @@ export interface Visit {
   outRemarks?: string | undefined;
   reason?: string | undefined;
   cancel?: string | undefined;
+  location?:
+    | {
+        latitude: number;
+        longitude: number;
+        accuracy: number;
+        capturedAt: string;
+        source?: "test" | "device";
+      }
+    | undefined;
 }
 export interface Absence {
   id: number;

@@ -85,7 +85,7 @@ describe("HOD date ranges and regional performance", () => {
         owner: "N01",
         customer: "SL000001",
         date: "2026-12-15",
-        time: "10:00",
+        time: "15:30",
         type: "New",
         purpose: "Acquisition",
         mode: "Physical",
@@ -99,7 +99,19 @@ describe("HOD date ranges and regional performance", () => {
     );
     repo.saveVisit("National", x);
     const v = repo.snapshot().visits.at(-1)!;
-    repo.saveVisit("National", { time: "10:00", status: "Completed" }, v.id, true);
+    repo.saveVisit(
+      "National",
+      {
+        time: "15:30",
+        status: "Completed",
+        latitude: "24.86",
+        longitude: "67.01",
+        locationAccuracy: "10",
+        locationCapturedAt: "2026-12-15T10:30:00Z",
+      },
+      v.id,
+      true,
+    );
     expect(v).toMatchObject({ owner: "N01", status: "Completed" });
     expect(
       staffScope(repo.snapshot(), "National", { from: x.date, to: x.date }).map((p) => p.id),

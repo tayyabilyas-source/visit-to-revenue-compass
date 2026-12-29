@@ -70,7 +70,51 @@ export function VisitForm({
     [status, setStatus] = useState(
       v?.status === "Not Completed" ? "Could Not Complete" : "Completed",
     ),
-    [captured, setCaptured] = useState(false);
+    [captured, setCaptured] = useState<Visit["location"]>();
+  const [capturing, setCapturing] = useState(false);
+  const [locationError, setLocationError] = useState("");
+  const captureLocation = () => {
+    setLocationError("");
+    if (!window.isSecureContext) {
+      setCaptured({
+        latitude: 24.8297,
+        longitude: 67.10121,
+        accuracy: 0,
+        capturedAt: new Date().toISOString(),
+        source: "test",
+      });
+      return;
+    }
+    if (!navigator.geolocation) {
+      setLocationError(
+        "This browser does not support location. Use a browser with location enabled.",
+      );
+      return;
+    }
+    setCapturing(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setCaptured({
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          accuracy: coords.accuracy,
+          capturedAt: new Date().toISOString(),
+        });
+        setCapturing(false);
+      },
+      (error) => {
+        setCapturing(false);
+        setLocationError(
+          error.code === 1
+            ? "Location permission denied. Allow location access in your browser and try again."
+            : error.code === 3
+              ? "Location capture timed out. Enable device location and try again."
+              : "Could not get your location. Enable device location and try again.",
+        );
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  };
   const [customerOpen, setCustomerOpen] = useState(false);
   const fixed = outcome && v,
     unplanned = outcome && (!v || v.unplanned),
@@ -99,7 +143,17 @@ export function VisitForm({
       onClose={onClose}
       submit={outcome ? "Save Visit Outcome" : edit ? "Save Visit Plan" : "Submit Visit Plan"}
       onSubmit={(x) => {
+        if (outcome && !captured)
+          throw new Error("Capture your current location before saving the visit outcome.");
         const values: FormValues = { ...x, owner, customer: cid, type };
+        if (outcome && captured)
+          Object.assign(values, {
+            latitude: String(captured.latitude),
+            longitude: String(captured.longitude),
+            locationAccuracy: String(captured.accuracy),
+            locationCapturedAt: captured.capturedAt,
+            ...(captured.source === "test" ? { locationSource: "test" } : {}),
+          });
         const msg = repo.saveVisit(role, values, visitId, outcome);
         if (!outcome)
           (role === "National" ? setPlannerFilters : setFilters)({
@@ -271,13 +325,26 @@ export function VisitForm({
       <div className="wide">
         {outcome ? (
           <>
-            <button type="button" disabled={captured} onClick={() => setCaptured(true)}>
+            <button type="button" disabled={capturing} onClick={captureLocation}>
               <MapPin size={16} />
-              {captured ? "Sample location captured" : "Capture Current Location (Optional)"}
+              {capturing
+                ? "Capturing location…"
+                : captured
+                  ? "Recapture Current Location"
+                  : "Capture Current Location (Required)"}
             </button>
+            {captured && (
+              <p role="status">
+                {captured.source === "test" ? "Test location captured: " : "Location captured: "}
+                {captured.latitude.toFixed(5)}, {captured.longitude.toFixed(5)}
+                {captured.source !== "test" &&
+                  " · Accuracy ±" + Math.round(captured.accuracy) + " m"}
+              </p>
+            )}
+            {locationError && <Notice error>{locationError}</Notice>}
             <Notice>
-              Only the owner can update attendance on the visit date before midnight PKT. Admin can
-              correct past dates.
+              Current location must be captured before saving. Only the owner can update attendance
+              on the visit date before midnight PKT. Admin can correct past dates.
             </Notice>
           </>
         ) : (
@@ -708,6 +775,12 @@ export function VisitDetails({ visit, onClose }: { visit: Visit; onClose: () => 
             ["Actual Time", visit.actual],
             ["Reason", visit.reason || visit.cancel],
             ["Remarks", visit.outRemarks || visit.remarks],
+            [
+              "Captured Location",
+              visit.location
+                ? `${visit.location.latitude.toFixed(5)}, ${visit.location.longitude.toFixed(5)} (${visit.location.source === "test" ? "Test location" : `±${Math.round(visit.location.accuracy)} m`})`
+                : "Not recorded",
+            ],
           ]}
         />
         <RelatedLeadLinks id={visit.customer} onNavigate={onClose} />
