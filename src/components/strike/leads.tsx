@@ -1,7 +1,7 @@
 import { ReferenceLink } from "./references";
 import { AdminLeadAnalytics } from "./admin-lead-analytics";
 import { useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   ArrowUpRight,
@@ -217,6 +217,9 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
               </span>
               <div>
                 <strong>{h.title}</strong>
+                <time dateTime={h.at || l.createdAt || undefined}>
+                  {formatHistoryTime(h.at || l.createdAt)}
+                </time>
                 <p>{h.body}</p>
               </div>
             </div>
@@ -346,11 +349,11 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
               >
                 <Pencil size={16} />
               </button>
-              <button onClick={() => edit("stage")}>Update Stage</button>
+              {!closed(l) && <button onClick={() => edit("stage")}>Update Stage</button>}
               {!closed(l) && (
                 <button className="primary" onClick={() => edit("won")}>
                   <CircleCheck size={14} />
-                  Mark Won
+                  Mark as Won
                 </button>
               )}
               <button
@@ -502,6 +505,48 @@ export function LeadDetail({ leadId, onClose }: { leadId: string; onClose: () =>
       </div>
       {modal}
     </DetailPanel>
+  );
+}
+
+function formatHistoryTime(value?: string) {
+  if (!value) return "Date not recorded";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date not recorded";
+  return `${new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Karachi",
+  }).format(date)} · ${new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Karachi",
+  }).format(date)} PKT`;
+}
+
+function LeadUpdatePopup({ leadId, onClose }: { leadId: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !document.querySelector("[data-radix-dialog-content]"))
+        onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  return (
+    <div
+      className="lead-update-backdrop"
+      role="presentation"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="lead-update-dialog" role="dialog" aria-modal="true" aria-label="Lead update">
+        <LeadDetail leadId={leadId} onClose={onClose} />
+      </div>
+    </div>
   );
 }
 export function SalesLeads({
@@ -850,15 +895,25 @@ export function SalesLeads({
                         Edit
                       </button>
                       <button
+                        className="lead-row-update-action"
                         disabled={!canWrite(db, role, l)}
                         onClick={() =>
-                          setModal(
-                            <LeadForm leadId={l.id} mode="stage" onClose={() => setModal(null)} />,
-                          )
+                          setModal(<LeadUpdatePopup leadId={l.id} onClose={() => setModal(null)} />)
                         }
                         aria-label={"Update stage " + l.name}
                       >
                         Update
+                      </button>
+                      <button
+                        className="icon-button lead-plan-visit-action"
+                        disabled={!canWrite(db, role, l)}
+                        onClick={() =>
+                          setModal(<VisitForm leadId={l.id} onClose={() => setModal(null)} />)
+                        }
+                        aria-label={"Plan visit for " + l.name}
+                        title="Plan Visit"
+                      >
+                        <CalendarDays size={15} />
                       </button>
                     </div>
                   </article>
@@ -916,15 +971,25 @@ export function SalesLeads({
                       Edit
                     </button>
                     <button
+                      className="lead-row-update-action"
                       disabled={!canWrite(db, role, l)}
                       onClick={() =>
-                        setModal(
-                          <LeadForm leadId={l.id} mode="stage" onClose={() => setModal(null)} />,
-                        )
+                        setModal(<LeadUpdatePopup leadId={l.id} onClose={() => setModal(null)} />)
                       }
                       aria-label={"Update stage " + l.name}
                     >
                       Update
+                    </button>
+                    <button
+                      className="icon-button lead-plan-visit-action"
+                      disabled={!canWrite(db, role, l)}
+                      onClick={() =>
+                        setModal(<VisitForm leadId={l.id} onClose={() => setModal(null)} />)
+                      }
+                      aria-label={"Plan visit for " + l.name}
+                      title="Plan Visit"
+                    >
+                      <CalendarDays size={15} />
                     </button>
                   </div>,
                 ])}

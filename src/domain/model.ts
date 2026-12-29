@@ -86,7 +86,7 @@ export interface Lead {
   won: string;
   frozen: ProductAmount[];
   archived: boolean;
-  history: { title: string; body: string }[];
+  history: { title: string; body: string; at?: string | undefined }[];
   evidence: Evidence[];
   designation?: string | undefined;
   city?: string | undefined;

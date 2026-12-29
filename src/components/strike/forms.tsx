@@ -347,7 +347,35 @@ export function LeadForm({
   const availableStages =
     old && closed(old) && !management(role)
       ? [old.stage]
-      : db.stages.filter((s) => !db.disabledOptions.includes("stage|" + s) || s === old?.stage);
+      : db.stages.filter(
+          (s) =>
+            (mode !== "stage" || s !== "Won") &&
+            (!db.disabledOptions.includes("stage|" + s) || s === old?.stage),
+        );
+  if (mode === "stage" && old) {
+    return (
+      <Modal
+        title="Update Lead Stage"
+        description={`${old.name} · ${old.id}`}
+        onClose={onClose}
+        submit="Save Stage"
+        onSubmit={(x) => {
+          repo.updateLeadStage(role, old.id, stage, x["reason"] || "");
+          toast.success("Lead stage updated · " + stage);
+          onClose();
+        }}
+      >
+        <Field
+          name="stage"
+          label="Lead Stage"
+          value={stage}
+          onChange={setStage}
+          options={availableStages.filter((item) => item !== old.stage)}
+        />
+        <Field name="reason" label="Stage update note (optional)" type="textarea" wide />
+      </Modal>
+    );
+  }
   return (
     <Modal
       large

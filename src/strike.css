@@ -541,21 +541,46 @@ textarea {
   color: #73717c;
 }
 .desktop-nav {
+  position: relative;
+  isolation: isolate;
   margin: auto;
   display: flex;
   align-items: center;
-  gap: 3px;
-  padding: 5px;
+  justify-content: center;
+  gap: 4px;
+  height: 54px;
+  padding: 5px 7px;
+  box-sizing: border-box;
   background: #eeedf0;
   border-radius: 100px;
 }
+.desktop-nav::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 6px;
+  left: 0;
+  width: var(--active-pill-width, 0px);
+  height: 42px;
+  transform: translateX(var(--active-pill-x, 0px));
+  border-radius: 100px;
+  background: #111214;
+  box-shadow: 0 2px 6px #11121420;
+  transition:
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
 .desktop-nav > a,
 .desktop-nav > button {
+  position: relative;
+  z-index: 1;
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  padding: 10px 13px;
-  min-height: 35px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 15px;
   border: 0;
   background: transparent;
   display: flex;
@@ -564,15 +589,20 @@ textarea {
   border-radius: 100px;
 }
 .desktop-nav .active {
-  background: #111214;
+  background: transparent;
   color: #fff;
-  box-shadow: 0 2px 6px #11121415;
+  box-shadow: none;
 }
 .desktop-nav > a:hover {
-  background: #e0dde9;
+  background: transparent;
 }
 .desktop-nav > a.active:hover {
-  background: #33323b;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-nav::before {
+    transition: none;
+  }
 }
 .topbar-tools {
   display: flex;
@@ -970,8 +1000,8 @@ tbody tr:hover td {
 .daily-table thead tr:nth-child(2) th {
   top: 36px;
 }
-.daily-table th:first-child,
-.daily-table td:first-child {
+.daily-table thead tr:first-child th:first-child,
+.daily-table tbody td:first-child {
   position: sticky;
   left: 0;
   min-width: 300px;
@@ -980,7 +1010,7 @@ tbody tr:hover td {
   z-index: 1;
   background: #fff;
 }
-.daily-table th:first-child {
+.daily-table thead tr:first-child th:first-child {
   z-index: 3;
   background: #eeebf8;
 }
@@ -1403,10 +1433,23 @@ tbody tr:hover td {
   background: linear-gradient(130deg, #e8e2fc, #f0edfc);
   padding: 22px;
 }
+.planner-rail .week-overview {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 230px;
+  min-height: 230px;
+  padding: 19px 20px;
+  overflow: hidden;
+}
 .week-overview h3 {
-  margin-top: 16px;
+  margin-top: 9px;
   font-size: 15px;
   font-weight: 500;
+}
+.planner-rail .week-overview .week-stat {
+  margin-top: 4px;
+  font-size: 42px;
 }
 .week-stat {
   font-size: 46px;
@@ -1461,6 +1504,9 @@ tbody tr:hover td {
 }
 .calendar-grid.day-view {
   min-width: 0;
+}
+.calendar-grid.week-view {
+  min-width: 800px;
 }
 .calendar-day {
   min-width: 0;
@@ -1580,6 +1626,21 @@ tbody tr:hover td {
 }
 .calendar-card .chart-bottom {
   margin-top: 20px;
+}
+.calendar-card .show-sunday-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground, #928a9b);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.calendar-card .show-sunday-toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #7561b5;
+  cursor: pointer;
 }
 .event-popover h2 {
   font-size: 28px;
@@ -1789,6 +1850,39 @@ tbody tr:hover td {
   flex: 1;
   min-width: 0;
   padding: 24px;
+}
+.lead-update-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(17 17 22 / 58%);
+  backdrop-filter: blur(3px);
+}
+.lead-update-dialog {
+  width: min(1180px, 100%);
+  max-height: min(92dvh, 100%);
+  overflow: auto;
+  border-radius: 24px;
+  box-shadow: 0 28px 90px rgb(0 0 0 / 28%);
+}
+.lead-update-dialog .detail-panel {
+  min-height: 0;
+  border: 0;
+  border-radius: inherit;
+}
+.lead-update-dialog .detail-toolbar {
+  position: sticky;
+  top: -24px;
+  z-index: 2;
+  padding: 2px 0 12px;
+  background: var(--card, #fff);
+}
+body:has(.lead-update-backdrop) [data-radix-dialog-overlay],
+body:has(.lead-update-backdrop) [data-radix-dialog-content] {
+  z-index: 1400 !important;
 }
 .detail-panel > .section-heading h2 {
   font-size: 12px;
@@ -2007,6 +2101,18 @@ tbody tr:hover td {
 }
 .history-list strong {
   font-size: 12px;
+}
+.history-list time {
+  display: block;
+  margin-top: 4px;
+  color: #887b96;
+  font-size: 10px;
+}
+html[data-theme="dark"] .history-list time {
+  color: #b8adc9;
+}
+html[data-theme="dark"] .lead-update-backdrop {
+  background: rgb(0 0 0 / 70%);
 }
 .history-list p {
   font-size: 11px;
@@ -2968,7 +3074,9 @@ html[data-theme="dark"] .visit-plan-modal .notice {
     gap: 12px;
   }
   .planner-rail .week-overview {
-    display: none;
+    display: flex;
+    height: auto;
+    min-height: 210px;
   }
   .mini-calendar {
     padding: 16px;
@@ -3653,5 +3761,22 @@ html[data-theme="dark"] .visit-plan-modal .notice {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 720px) {
+  .lead-update-backdrop {
+    padding: 8px;
+    align-items: end;
+  }
+  .lead-update-dialog {
+    width: 100%;
+    max-height: 94dvh;
+    border-radius: 20px 20px 12px 12px;
+  }
+  .lead-update-dialog .detail-panel {
+    padding: 16px;
+  }
+  .lead-update-dialog .detail-toolbar {
+    top: -16px;
   }
 }

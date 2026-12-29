@@ -41,6 +41,7 @@ const icons = {
   guide: BookOpen,
   activities: Activity,
 };
+const primarySidebarOrder: Page[] = ["dashboard", "leads", "planner", "daily"];
 export function Sidebar({
   page,
   onAccount,
@@ -69,7 +70,20 @@ export function Sidebar({
       </div>
       <nav aria-label="Sidebar navigation">
         {(Object.keys(pages) as Page[])
-          .filter((p) => p !== "crf-archive" && canPage(role, p))
+          .filter(
+            (p) =>
+              p !== "crf-archive" &&
+              p !== "acquisition" &&
+              p !== "revenue" &&
+              canPage(role, p),
+          )
+          .sort((a, b) => {
+            const aIndex = primarySidebarOrder.indexOf(a);
+            const bIndex = primarySidebarOrder.indexOf(b);
+            if (aIndex >= 0 || bIndex >= 0)
+              return (aIndex < 0 ? Infinity : aIndex) - (bIndex < 0 ? Infinity : bIndex);
+            return 0;
+          })
           .map((p, i) => {
             const Icon = icons[p];
             return (

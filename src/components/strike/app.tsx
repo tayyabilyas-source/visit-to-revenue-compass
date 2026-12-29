@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpRight,
@@ -52,7 +52,7 @@ import {
   Settings,
   UserHierarchy,
 } from "./setup";
-const mainPages: Page[] = ["dashboard", "daily", "planner", "leads", "acquisition", "revenue"];
+const mainPages: Page[] = ["dashboard", "daily", "planner", "leads"];
 const setupPages: Page[] = [
   "attendance",
   "users",
@@ -241,8 +241,33 @@ export function StrikeApp({
     [modal, setModal] = useState<ReactNode>(null),
     [scenario, setScenario] = useState("Normal"),
     [plannerView, setPlannerView] = useState("Calendar"),
+    desktopNavRef = useRef<HTMLElement>(null),
     navigate = useNavigate(),
     close = () => setModal(null);
+  useLayoutEffect(() => {
+    const nav = desktopNavRef.current;
+    if (!nav) return;
+    const updateIndicator = () => {
+      const shell = nav.closest<HTMLElement>(".app-shell");
+      if (shell) {
+        const shellRect = shell.getBoundingClientRect();
+        nav.style.left = `${shellRect.left + shellRect.width / 2}px`;
+      }
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) {
+        nav.style.setProperty("--active-pill-width", "0px");
+        nav.style.setProperty("--active-pill-x", "0px");
+        return;
+      }
+      const navRect = nav.getBoundingClientRect();
+      const activeRect = active.getBoundingClientRect();
+      nav.style.setProperty("--active-pill-x", `${activeRect.left - navRect.left}px`);
+      nav.style.setProperty("--active-pill-width", `${activeRect.width}px`);
+    };
+    updateIndicator();
+    window.addEventListener("resize", updateIndicator);
+    return () => window.removeEventListener("resize", updateIndicator);
+  }, [page, role, sidebarCollapsed]);
   useEffect(() => {
     setScenario("Normal");
     setModal(null);
@@ -359,7 +384,7 @@ export function StrikeApp({
           <Link to="/" className="brand-link" aria-label="Strike dashboard">
             <Logo />
           </Link>
-          <nav className="desktop-nav" aria-label="Main navigation">
+          <nav ref={desktopNavRef} className="desktop-nav" aria-label="Main navigation">
             {mainPages
               .filter((k) => canPage(role, k))
               .map((k) => (
@@ -501,13 +526,15 @@ export function StrikeApp({
             }
           >
             {page === "planner" && (
-              <Field
-                name="preview"
-                label="Preview state"
-                value={scenario}
-                onChange={setScenario}
-                options={["Normal", "Empty", "Error", "Permission denied"]}
-              />
+              <div className="planner-preview-state">
+                <Field
+                  name="preview"
+                  label="Preview state"
+                  value={scenario}
+                  onChange={setScenario}
+                  options={["Normal", "Empty", "Error", "Permission denied"]}
+                />
+              </div>
             )}{" "}
             {page === "planner" && reps(db, role).some((p) => p.id === me(db, role).id) && (
               <button
@@ -539,7 +566,7 @@ export function StrikeApp({
                 )
               : !["daily", "acquisition", "crf", "crf-archive"].includes(page) && (
                   <button
-                    className="primary main-action"
+                    className="primary main-action add-visit-plan-action"
                     onClick={() =>
                       page === "dashboard"
                         ? void navigate({ to: "/$page", params: { page: "planner" } })

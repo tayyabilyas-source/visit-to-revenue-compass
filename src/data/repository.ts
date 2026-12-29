@@ -23,6 +23,7 @@ import {
   isAdmin,
   management,
   operations,
+  closed,
   allowed,
   reps,
   me,
@@ -188,9 +189,21 @@ export class Repository {
     must(canWrite(this.db, role, l), "You cannot update this lead");
   }
   private history(role: Role, l: Lead, title: string, body = "") {
-    l.lastActivityAt = TODAY + "T" + NOW + "+05:00";
-    l.history.unshift({ title, body: body || who(this.db, me(this.db, role).id) });
+    const at = new Date().toISOString();
+    l.lastActivityAt = at;
+    l.history.unshift({ title, body: body || who(this.db, me(this.db, role).id), at });
     this.changed();
+  }
+  updateLeadStage(role: Role, id: string, stage: string, reason: string) {
+    const l = this.db.leads.find((item) => item.id === id);
+    must(l, "Lead not found");
+    this.writable(role, l);
+    must(!l.archived, "Archived leads are read-only");
+    must(!closed(l), "Closed leads cannot change stage");
+    must(this.db.stages.includes(stage) && stage !== "Won", "Choose an available stage");
+    must(stage !== l.stage, "Choose a different stage");
+    l.stage = stage;
+    this.history(role, l, "Stage Updated · " + stage, reason.trim());
   }
   saveLead(role: Role, x: FormValues, amounts: ProductAmount[], id?: string, priorId?: string) {
     if (x["accountNo"] && x["stage"] === "Won" && !x["numbers"])

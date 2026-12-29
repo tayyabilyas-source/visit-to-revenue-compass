@@ -633,6 +633,7 @@ export function VisitPlanner({
     [modal, setModal] = useState<ReactNode>(null),
     close = () => setModal(null);
   const [calendarMonth, setCalendarMonth] = useState(MONTH);
+  const [showSunday, setShowSunday] = useState(false);
   const selectedWeek = weekDateRange(filters.from);
   const afterMonth = date(filters.from.slice(0, 7) + "-01");
   afterMonth.setUTCMonth(afterMonth.getUTCMonth() + 1);
@@ -698,6 +699,12 @@ export function VisitPlanner({
     }
   }
   const calendarDays = days(filters.from, filters.to),
+    scheduleDays =
+      period === "Week" && !showSunday
+        ? calendarDays.filter((d) => date(d).getUTCDay() !== 0)
+        : calendarDays,
+    scheduleVisits = list.filter((v) => scheduleDays.includes(v.date)),
+    scheduleColumns = period === "Day" ? 1 : period === "Week" ? (showSunday ? 4 : 3) : 7,
     monthStart = calendarMonth + "-01",
     monthFirst = (date(monthStart).getUTCDay() + 6) % 7,
     monthEnd = date(monthStart);
@@ -961,22 +968,6 @@ export function VisitPlanner({
                 })}
               </div>
             </section>
-            <section className="card create-card">
-              <span className="eyebrow">MAKE IT HAPPEN</span>
-              <h2>Create</h2>
-              <button onClick={() => plan()}>
-                <Plus size={16} />
-                Visit Plan
-                <ArrowUpRight size={15} />
-              </button>
-              {reps(db, role).some((p) => p.id === me(db, role).id) && (
-                <button onClick={() => setModal(<VisitForm outcome onClose={close} />)}>
-                  <Check size={16} />
-                  Unplanned Visit
-                  <ArrowUpRight size={15} />
-                </button>
-              )}
-            </section>
             <section className="card week-overview">
               <span className="round-glyph">
                 <CircleCheck size={20} />
@@ -1038,12 +1029,16 @@ export function VisitPlanner({
             </div>
             <div className="calendar-scroll">
               <div
-                className={"calendar-grid " + (period === "Day" ? "day-view" : "")}
+                className={
+                  "calendar-grid " +
+                  (period === "Day" ? "day-view" : "") +
+                  (period === "Week" ? " week-view" : "")
+                }
                 style={{
-                  gridTemplateColumns: `repeat(${period === "Day" ? 1 : 7}, minmax(110px,1fr))`,
+                  gridTemplateColumns: `repeat(${scheduleColumns}, minmax(110px,1fr))`,
                 }}
               >
-                {calendarDays.map((d) => (
+                {scheduleDays.map((d) => (
                   <div className={"calendar-day " + (d === TODAY ? "is-today" : "")} key={d}>
                     <button
                       className="calendar-date"
@@ -1109,7 +1104,17 @@ export function VisitPlanner({
             {!calendarDays.length && <EmptyState />}
             <div className="chart-bottom">
               <span>All times Pakistan Standard Time</span>
-              <span>{list.length} visits in this view</span>
+              <span>{scheduleVisits.length} visits in this view</span>
+              {period === "Week" && (
+                <label className="show-sunday-toggle">
+                  <input
+                    type="checkbox"
+                    checked={showSunday}
+                    onChange={(event) => setShowSunday(event.target.checked)}
+                  />
+                  Show Sunday
+                </label>
+              )}
             </div>
           </section>
         </div>
